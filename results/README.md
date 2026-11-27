@@ -89,6 +89,11 @@ lr 0.01 1.467, lr 0.1 0.244, lr 1 6.291 (diverged, delimiter norm 378); batch 32
 batch 16 1.253, batch 32 1.545, batch 64 2.447. Figure: `python paper/make_sweep_figure.py`
 (`paper/figures/sweep.pdf`).
 
+## V2 (template-token variant, not in the paper)
+
+`sweep_v2/` holds V2's learning-rate check (`train/sweep_v2.py`) and `v2/` its attack, SEP and utility results,
+evaluated like the rows above. See `v2/README.md`.
+
 ## Reproduce
 
 Tables (no GPU needed):
