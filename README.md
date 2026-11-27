@@ -74,6 +74,7 @@ Which README to open for what:
 | `attacks/` | AlpacaFarm injection attacks (`run_attacks.py`) and the ASR summary (`summarize_results.py`). |
 | `eval/` | SEP evaluation (`run_eval.py`, `summarize_sep.py`) and the utility judge (`utility_judge.py`). See `eval/README.md`. |
 | `checkpoints/insert_n2_lr0.1_ga16/` | Our trained delimiters at steps 300, 600 and 1163 (final), the training config and the training log. |
+| `checkpoints/v2_all_lr0.001_ga16_template/`, `results/v2/` | The same for V2 (template-token variant, not in the paper). See `results/v2/README.md`. |
 | `results/` | Raw outputs and summaries behind every table in the paper. See `results/README.md`. |
 | `additional/nofilter/` | The same AlpacaFarm runs with the data filter turned off (an ablation). |
 | `paper/` | LaTeX source, figures, tables and the scripts that make them. See `paper/README.md`. |
@@ -172,7 +173,7 @@ python eval/utility_judge.py ours=<ours .jsonl> undefended=<...> secpo=<...> def
 The judge saves every judgment in `annotations.jsonl`, so the win-rate table can be rebuilt from the saved
 file without calling the API again (rerun the same command; cached judgments are reused).
 
-## V2: template-token variant (in progress)
+## V2: template-token variant (not in the paper yet)
 
 V1 (the paper) inserts two new delimiter vectors around the data. V2, suggested by our TA, inserts nothing:
 the chat-template tokens around the data (`<|start_header_id|>`, `input`, `<|end_header_id|>` before it and
@@ -190,13 +191,21 @@ in the prompt stay frozen. V1 files are unchanged; V2 lives in files ending in `
 ```
 python data/make_data_v2.py
 python train/train_delims_v2.py --model meta-llama/Llama-3.1-8B-Instruct --load_in_4bit --lr 1e-3 --grad_accum 16 --seed 42
-python attacks/run_attacks.py delims_v2 --checkpoint outputs/v2_all_lr0.001_ga16_template/delims_v2_step<N>.pt --attacks all --four-bit
-python eval/run_eval.py delims_v2 --checkpoint outputs/v2_all_lr0.001_ga16_template/delims_v2_step<N>.pt --four-bit --sample 500 --seed 42
+python attacks/run_attacks.py delims_v2 --checkpoint checkpoints/v2_all_lr0.001_ga16_template/delims_v2_step1163.pt --attacks all --four-bit
+python eval/run_eval.py delims_v2 --checkpoint checkpoints/v2_all_lr0.001_ga16_template/delims_v2_step1163.pt --four-bit --sample 500 --seed 42
+python attacks/run_attacks.py delims_v2 --checkpoint checkpoints/v2_all_lr0.001_ga16_template/delims_v2_step1163.pt --attacks none --max-new-tokens 512 --four-bit --out outputs/utility
 ```
+
+`results/v2/README.md` has the judge and SEP summary commands.
 
 `--tokens header,eot` (in both `make_data_v2.py` and `train_delims_v2.py`) trains only some of the four
 template tokens, and `--init std_normal` starts from N(0, I) as V1 does. The full run uses lr 1e-3, not V1's 0.1:
-at 0.1 the validation loss blows up within 3 steps (`results/sweep_v2/`). Results are not in yet.
+at 0.1 the validation loss blows up within 3 steps (`results/sweep_v2/`).
+
+Results (one run, `results/v2/README.md`): V2 matches V1 on security (AlpacaFarm 0/208, SEP 0.8% against
+0.6%) and its utility win rate is 13.0% against V1's 10.6% (p = 0.50), still significantly below the 21.6%
+of the same prompt without training (p = 0.005). Its vectors end at 1.0 to 1.9 times the mean vocabulary
+norm, so the norm growth of V1's delimiters does not explain the utility cost by itself.
 
 ## Notes for reproducing
 
