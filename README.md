@@ -218,7 +218,7 @@ response), so the defended model is kept close to the undefended one where there
 | Step | V3 |
 |---|---|
 | Training | `train/train_delims_v3.py` |
-| KL-weight check | `train/sweep_v3.py` (`measure`: KL of V2's checkpoints; `kl`: 30-step runs at kl_weight 1, 10, 100) |
+| KL-weight check | `train/sweep_v3.py` (`measure`: KL of V2's checkpoints; `kl`: 30-step runs at kl_weight 0.1, 1, 10) |
 
 ## Notes for reproducing
 
