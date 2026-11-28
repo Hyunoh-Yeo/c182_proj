@@ -207,6 +207,19 @@ Results (one run, `results/v2/README.md`): V2 matches V1 on security (AlpacaFarm
 of the same prompt without training (p = 0.005). Its vectors end at 1.0 to 1.9 times the mean vocabulary
 norm, so the norm growth of V1's delimiters does not explain the utility cost by itself.
 
+## V3: V2 plus a utility term (in progress)
+
+V3 trains the same four template tokens as V2 and adds `kl_weight` times the KL divergence from the
+undefended model's next-token distributions on clean prompts (the first 256 tokens of the chosen
+response), so the defended model is kept close to the undefended one where there is no injection.
+`--kl_weight 0` reproduces V2 exactly. V3 uses V2's training data and V2's evaluation loader
+(checkpoints carry `"variant": 3`, evaluate them with the name `delims_v2`).
+
+| Step | V3 |
+|---|---|
+| Training | `train/train_delims_v3.py` |
+| KL-weight check | `train/sweep_v3.py` (`measure`: KL of V2's checkpoints; `kl`: 30-step runs at kl_weight 1, 10, 100) |
+
 ## Notes for reproducing
 
 - Greedy decoding throughout, so reruns of steps 4 to 6 should give the same outputs on the same hardware
