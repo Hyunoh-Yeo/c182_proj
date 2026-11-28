@@ -1,0 +1,19 @@
+{
+  "checkpoint": "outputs/lrcheck_v2_all_lr0.001/delims_v2_step29.pt",
+  "step": 29,
+  "kl_max_tokens": 256,
+  "val_pairs": 100,
+  "delim_norms": [
+    0.3269,
+    0.6945,
+    0.2982,
+    0.2951
+  ],
+  "val_loss": 3.089019130957047,
+  "val_margin": 137.1251391029358,
+  "val_margin_acc": 0.76,
+  "val_beats_ref": 0.31,
+  "val_chosen_logp": -124.60155905246735,
+  "val_rejected_logp": -261.72669792175293,
+  "val_kl": 0.18178134716348723
+}
