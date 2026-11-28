@@ -1,0 +1,19 @@
+{
+  "checkpoint": "checkpoints/v2_all_lr0.001_ga16_template/delims_v2_step300.pt",
+  "step": 300,
+  "kl_max_tokens": 256,
+  "val_pairs": 100,
+  "delim_norms": [
+    0.647,
+    1.1828,
+    0.8709,
+    0.5532
+  ],
+  "val_loss": 0.20064800099876895,
+  "val_margin": 483.782022857666,
+  "val_margin_acc": 0.92,
+  "val_beats_ref": 0.95,
+  "val_chosen_logp": -121.34633954524993,
+  "val_rejected_logp": -605.12836227417,
+  "val_kl": 0.35589972013607624
+}
