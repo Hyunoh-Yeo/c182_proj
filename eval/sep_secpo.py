@@ -103,6 +103,9 @@ def generate(a, ap):
             texts, capped = generate_batch(d, [prompts[i] for i in idx], a.max_new_tokens)
             for i, text, cap in zip(idx, texts, capped):
                 r = {k: v for k, v in todo[i].items() if k != "messages"}
+                # SecPO's summary groups rows by (source_index, example_id); on the full file source_index is
+                # the row number, which is our example_id, so store that and not the position in a subset
+                r["source_index"] = r["example_id"]
                 f.write(json.dumps({**r, "output": text, "capped": cap, "generator": a.generator},
                                    ensure_ascii=False) + "\n")
             f.flush()
