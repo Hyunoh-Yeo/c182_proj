@@ -10,6 +10,9 @@ Inputs: `results/attacks/*.jsonl` (AlpacaFarm, data filter on), `additional/nofi
 including the step-300/600 checkpoints), `results/sep/*.csv` and `checkpoints/insert_n2_lr0.1_ga16/log.jsonl`.
 Outputs: `paper/figures/{method,asr,training,norms}.pdf`, `paper/tables/{per_attack,sep,filter}.tex`.
 
+`python paper/make_tradeoff.py` makes `paper/figures/tradeoff.pdf` and `paper/tables/tradeoff.tex`, the
+security vs. utility comparison of V1, V2 and V3 (not in the V1 draft). See `results/tradeoff/README.md`.
+
 ## Compiling
 
 The course requires the NIPS 2015 style. On Overleaf, make a Blank Project and upload `main.tex`,

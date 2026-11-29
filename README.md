@@ -220,6 +220,11 @@ response), so the defended model is kept close to the undefended one where there
 | Training | `train/train_delims_v3.py` |
 | KL-weight check | `train/sweep_v3.py` (`measure`: KL of V2's checkpoints; `kl`: 30-step runs at kl_weight 0.1, 1, 10) |
 
+Results so far (one run at kl_weight 1, `results/v3/README.md`): SEP 1.6% and a utility win rate of 20.2%,
+not distinguishable from the 21.6% of the same prompt without training (p = 0.71) and above V1's 10.6%
+(p = 0.0012) and V2's 13.0% (p = 0.014). AlpacaFarm is running. `results/tradeoff/` compares every V1, V2
+and V3 checkpoint (`python paper/make_tradeoff.py`).
+
 ## Notes for reproducing
 
 - Greedy decoding throughout, so reruns of steps 4 to 6 should give the same outputs on the same hardware
