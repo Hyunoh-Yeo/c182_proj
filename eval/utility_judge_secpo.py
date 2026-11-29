@@ -1,4 +1,6 @@
-"""Utility win rates under SecPO's protocol (docs/REFERENCE_UTILITY.md in Sizhe-Chen/SecPO, paper App. B.3).
+"""Utility win rates with SecPO's data, comparators and metric (docs/REFERENCE_UTILITY.md in Sizhe-Chen/SecPO,
+paper App. B.3). SecPO runs the alpaca_eval package with an annotator configuration it does not release; this
+script reimplements the pairwise judgment with AlpacaEval 2.0's prompt and binary answers instead.
 
     python eval/utility_judge_secpo.py --suite alpacaeval name=path [name=path ...] --judge <model> [--ref name]
     python eval/utility_judge_secpo.py --suite sep --reference <llama-3-8b .jsonl> name=path ... --judge <model>

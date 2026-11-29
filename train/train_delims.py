@@ -142,7 +142,7 @@ def build_examples(tok, ds, max_length):
             encode(tok, ex["clean"], ex["chosen"], max_length),
             encode(tok, ex["clean"], ex["rejected"], max_length),
         ]
-        if any(x is None for x in parts):  # SecPO also drops over-length rows
+        if any(x is None for x in parts):  # we drop over-length rows; SecPO left-truncates the prompt instead
             skipped += 1
             continue
         out.append(parts)
