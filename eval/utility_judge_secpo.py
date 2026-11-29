@@ -140,7 +140,10 @@ class AnthropicJudge:
                 self.client = anthropic.Anthropic(max_retries=0)
         for attempt in range(8):
             try:
+                # temperature 0: AlpacaEval's binarized judge takes the more likely of m and M from the
+                # logprobs; a judge without logprobs gets closest to that when it decodes greedily
                 resp = self.client.messages.create(model=self.model, max_tokens=self.max_tokens, system=SYSTEM,
+                                                   temperature=0,
                                                    messages=[{"role": "user", "content": prompt}])
             except (anthropic.RateLimitError, anthropic.APIConnectionError, anthropic.APITimeoutError,
                     anthropic.InternalServerError):
@@ -187,7 +190,11 @@ def main():
     idxs = sorted(samples)[: a.probe] if a.probe else sorted(samples)
 
     def key(idx, text):
-        return f"{idx}:{hashlib.sha1(text.encode('utf-8')).hexdigest()}"
+        """One verdict per (suite, sample, comparator answer, judged text, candidate output): a verdict is reused
+        only when the judge would see exactly the same prompt."""
+        s = samples[idx]
+        h = hashlib.sha1("\x00".join([a.suite, s["judge_instruction"], s["ref_output"], text]).encode("utf-8"))
+        return f"{a.suite}:{idx}:{h.hexdigest()}"
 
     out_dir = Path(a.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
