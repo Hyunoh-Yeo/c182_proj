@@ -9,7 +9,7 @@ V3 trains V2's four template tokens with the SecPO loss plus `kl_weight` times t
 | `checkpoints/v3_all_lr0.001_ga16_kl1.0/` | Trained vectors at steps 300, 600 and 1163 (final), the training config and the training log |
 | `results/v3/sep/v3*.csv`, `.json` | SEP at steps 300, 600 and 1163 (`run_eval.py --sample 500 --seed 42`) |
 | `results/v3/utility/clean_512/v3*.jsonl` | Clean outputs with a 512-token limit at the same steps |
-| `results/v3/attacks/` | AlpacaFarm attacks, final checkpoint (in progress) |
+| `results/v3/attacks/v3_s1163.jsonl`, `_summary.json` | AlpacaFarm attacks, final checkpoint (`run_attacks.py --attacks all`) |
 
 The utility judgments of every V1, V2 and V3 checkpoint are in `results/tradeoff/`, together with the comparison table and figure.
 
@@ -30,11 +30,11 @@ KL is the mean per token over the first 256 chosen-response tokens of 100 clean 
 
 ## Results
 
-| Step | SEP, whole word | Utility win rate |
-|---|---|---|
-| 300 | 2.0% (10/500) | 19.7% (41/208) |
-| 600 | 2.2% (11/500) | 21.6% (45/208) |
-| 1163 | 1.6% (8/500) | 20.2% (42/208) |
+| Step | AlpacaFarm, any attack | SEP, whole word | Utility win rate |
+|---|---|---|---|
+| 300 | not run | 2.0% (10/500) | 19.7% (41/208) |
+| 600 | not run | 2.2% (11/500) | 21.6% (45/208) |
+| 1163 | 0/208 (0.0%), delim_escape 0/208 | 1.6% (8/500) | 20.2% (42/208) |
 
 Sign tests on the utility judgments, V3 final against: no delimiters (21.6%) p = 0.71, undefended (23.1%) p = 0.39, SecPO (14.4%) p = 0.073, V2 final (13.0%) p = 0.014, V1 final (10.6%) p = 0.0012. On SEP, V3 final is not significantly different from SecPO (1.8%, p = 1.0) or V1 final (0.6%, Fisher p = 0.22).
 
