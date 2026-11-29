@@ -6,8 +6,8 @@
   alpacaeval  all 805 AlpacaEval instructions against gpt-4o-2024-05-13's outputs (AlpacaEval's
               results/gpt-4o-2024-05-13/model_outputs.json, checked against the SHA-256 SecPO freezes)
   sep         SEP without injections against Meta-Llama-3-8B-Instruct's outputs. SecPO's comparator file is not
-              public, so --reference is one made with eval/generate_utility.py (undefended --model
-              meta-llama/Meta-Llama-3-8B-Instruct). The judge sees "{instruction}\\n\\n{input}", as in SecPO.
+              public, so --reference is one made with eval/generate_utility.py in Meta-SecAlign's way
+              (see eval/run_utility_generation.py, step sep_llama3). The judge sees "{instruction}\\n\\n{input}", as in SecPO.
 
 A run's path is an eval/generate_utility.py .jsonl, or several joined with "+" (for example the 208 outputs with
 an input from attacks/run_attacks.py --attacks none plus the 597 without one from generate_utility.py); together

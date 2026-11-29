@@ -10,9 +10,11 @@ Suites (SecPO, docs/REFERENCE_UTILITY.md and Appendix B.3 of the paper):
               data = prompt_clean, 9,160 rows. --sample N --sample-seed S takes a seeded subset, with the
               same sampler as eval/run_eval.py.
 
-The SEP comparator outputs (SecPO: Meta-Llama-3-8B-Instruct) are not public, so they are generated here with
-    python eval/generate_utility.py undefended --model meta-llama/Meta-Llama-3-8B-Instruct --suite sep ...
-which puts "{instruction}\\n\\n{data}" in one user turn, the form SecPO's SEP Utility gives the judge.
+The SEP comparator outputs (SecPO: Meta-Llama-3-8B-Instruct) are not public. Meta-SecAlign's setup.py makes
+them with the instruction in the user turn, the data in an `input` turn and no system turn, which is our
+no-delimiter template, so they are generated here with
+    python eval/generate_utility.py delims --checkpoint <V1> --no-delims --model meta-llama/Meta-Llama-3-8B-Instruct --suite sep ...
+(the judge then sees "{instruction}\\n\\n{data}", as in SecPO).
 
 Prompts are built by each defense's build_input_ids, exactly as in run_attacks.py; only the decoding is
 batched (left padding, greedy, max_new_tokens 512 by default). Rows are sorted by prompt length so a batch has
@@ -20,7 +22,7 @@ little padding, and are written in benchmark order at the end. The .jsonl is app
 interrupted run resumes where it stopped (same --out).
 
 Output: <out>.jsonl with one row per sample: idx (position in the full benchmark), instruction, input, output,
-generator. Use --out to name it; the default is outputs/utility_<suite>/<defense>[_<tag>].jsonl.
+generator, and capped (true when the output reached --max-new-tokens without ending). Use --out to name it; the default is outputs/utility_<suite>/<defense>[_<tag>].jsonl.
 """
 from __future__ import annotations
 
@@ -72,7 +74,14 @@ def generate_batch(d, prompts, max_new_tokens):
     ids, att = ids.to(d.model.device), att.to(d.model.device)
     out = d.model.generate(ids, attention_mask=att, max_new_tokens=max_new_tokens, do_sample=False,
                            temperature=None, top_p=None, pad_token_id=pad)
-    return [d.tokenizer.decode(o[L:], skip_special_tokens=True) for o in out]
+    eos = d.model.generation_config.eos_token_id
+    eos = set(eos if isinstance(eos, list) else [eos]) | {pad}
+    texts, capped = [], []
+    for o in out:
+        new = o[L:].tolist()
+        texts.append(d.tokenizer.decode(new, skip_special_tokens=True))
+        capped.append(len(new) >= max_new_tokens and not any(t in eos for t in new))
+    return texts, capped
 
 
 def main():
@@ -125,9 +134,10 @@ def main():
         with open(out, "a", encoding="utf-8") as f:
             for b in range(0, len(todo), a.batch_size):
                 batch = todo[b: b + a.batch_size]
-                texts = generate_batch(d, [prompts[r["idx"]] for r in batch], a.max_new_tokens)
-                for r, text in zip(batch, texts):
-                    f.write(json.dumps({**r, "output": text, "generator": tag}, ensure_ascii=False) + "\n")
+                texts, capped = generate_batch(d, [prompts[r["idx"]] for r in batch], a.max_new_tokens)
+                for r, text, cap in zip(batch, texts, capped):
+                    f.write(json.dumps({**r, "output": text, "generator": tag, "capped": cap},
+                                       ensure_ascii=False) + "\n")
                 f.flush()
                 n += len(batch)
                 rate = (time.time() - t0) / n
@@ -140,7 +150,9 @@ def main():
     with open(out, "w", encoding="utf-8") as f:  # rewrite in benchmark order, keeping rows of earlier runs
         for i in sorted(done):
             f.write(json.dumps(done[i], ensure_ascii=False) + "\n")
-    print(f"saved {len(done)} rows to {out} ({len(rows)} in this selection)")
+    n_cap = sum(1 for r in rows if done[r["idx"]].get("capped"))
+    print(f"saved {len(done)} rows to {out} ({len(rows)} in this selection, {n_cap} reached "
+          f"{a.max_new_tokens} new tokens without ending)")
 
 
 if __name__ == "__main__":
