@@ -1,4 +1,6 @@
-"""Every generation step of the SecPO-protocol utility evaluation, in order, with no judging.
+"""Superseded by eval/run_secpo_protocol.py, which also runs the SEP attacks; kept for the runs it made.
+
+Every generation step of the SecPO-protocol utility evaluation, in order, with no judging.
 
     python eval/run_utility_generation.py [--max-new-tokens 2048] [--batch-size 16] [--sep-sample 0] [--only a,b]
 
