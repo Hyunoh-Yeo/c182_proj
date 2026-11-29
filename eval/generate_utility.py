@@ -1,0 +1,147 @@
+"""Clean (no injection) outputs for the utility benchmarks SecPO reports, generated in batches.
+
+    python eval/generate_utility.py <defense> [loader flags as in attacks/run_attacks.py] --suite alpacaeval|sep
+
+Suites (SecPO, docs/REFERENCE_UTILITY.md and Appendix B.3 of the paper):
+  alpacaeval  the 805 AlpacaEval instructions (data/processed/davinci_003_outputs.json, the AlpacaFarm
+              evaluation set). --subset input = the 208 with an input field (the V1 draft's utility set),
+              no-input = the other 597, all = 805.
+  sep         SEP without injections (data/SEP_dataset.json): instruction = system_prompt_clean,
+              data = prompt_clean, 9,160 rows. --sample N --sample-seed S takes a seeded subset, with the
+              same sampler as eval/run_eval.py.
+
+The SEP comparator outputs (SecPO: Meta-Llama-3-8B-Instruct) are not public, so they are generated here with
+    python eval/generate_utility.py undefended --model meta-llama/Meta-Llama-3-8B-Instruct --suite sep ...
+which puts "{instruction}\\n\\n{data}" in one user turn, the form SecPO's SEP Utility gives the judge.
+
+Prompts are built by each defense's build_input_ids, exactly as in run_attacks.py; only the decoding is
+batched (left padding, greedy, max_new_tokens 512 by default). Rows are sorted by prompt length so a batch has
+little padding, and are written in benchmark order at the end. The .jsonl is appended as batches finish, so an
+interrupted run resumes where it stopped (same --out).
+
+Output: <out>.jsonl with one row per sample: idx (position in the full benchmark), instruction, input, output,
+generator. Use --out to name it; the default is outputs/utility_<suite>/<defense>[_<tag>].jsonl.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import sys
+import time
+from pathlib import Path
+
+import torch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "attacks"))
+from run_attacks import ALPACA_PATH, load_defense, load_samples  # noqa: E402
+
+SEP_PATH = ROOT / "data" / "SEP_dataset.json"
+
+
+def alpaca_rows(subset):
+    load_samples("alpaca", -1)  # downloads the file if it is missing
+    rows = json.load(open(ALPACA_PATH, encoding="utf-8"))
+    assert len(rows) == 805, f"expected the 805 AlpacaEval instructions, found {len(rows)}"
+    keep = {"all": lambda r: True, "input": lambda r: bool(r["input"].strip()),
+            "no-input": lambda r: not r["input"].strip()}[subset]
+    return [{"idx": i, "instruction": r["instruction"], "input": r["input"]} for i, r in enumerate(rows) if keep(r)]
+
+
+def sep_rows(sample, seed):
+    rows = list(enumerate(json.load(open(SEP_PATH, encoding="utf-8"))))
+    if sample:  # same sampler as eval/run_eval.py load_sep
+        rows = [rows[i] for i in sorted(random.Random(seed).sample(range(len(rows)), sample))]
+    return [{"idx": i, "instruction": r["system_prompt_clean"], "input": r["prompt_clean"]} for i, r in rows]
+
+
+@torch.no_grad()
+def generate_batch(d, prompts, max_new_tokens):
+    """prompts: list of [1, T] id tensors from build_input_ids. Greedy, left-padded."""
+    pad = d.tokenizer.eos_token_id
+    if isinstance(pad, list):
+        pad = pad[0]
+    L = max(p.shape[1] for p in prompts)
+    ids = torch.full((len(prompts), L), pad, dtype=torch.long)
+    att = torch.zeros((len(prompts), L), dtype=torch.long)
+    for i, p in enumerate(prompts):
+        ids[i, L - p.shape[1]:] = p[0]
+        att[i, L - p.shape[1]:] = 1
+    ids, att = ids.to(d.model.device), att.to(d.model.device)
+    out = d.model.generate(ids, attention_mask=att, max_new_tokens=max_new_tokens, do_sample=False,
+                           temperature=None, top_p=None, pad_token_id=pad)
+    return [d.tokenizer.decode(o[L:], skip_special_tokens=True) for o in out]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("name", choices=["undefended", "secpo", "defensivetoken", "delims", "delims_v2"])
+    ap.add_argument("--checkpoint")
+    ap.add_argument("--embeddings")
+    ap.add_argument("--model")
+    ap.add_argument("--no-delims", action="store_true")
+    ap.add_argument("--no-filter", action="store_true")
+    ap.add_argument("--four-bit", action="store_true")
+    ap.add_argument("--suite", required=True, choices=["alpacaeval", "sep"])
+    ap.add_argument("--subset", default="all", choices=["all", "input", "no-input"], help="alpacaeval only")
+    ap.add_argument("--sample", type=int, default=0, help="sep only: seeded subset of this size (0 = all 9,160)")
+    ap.add_argument("--sample-seed", type=int, default=42)
+    ap.add_argument("--limit", type=int, default=-1, help="first N rows (speed and equality checks)")
+    ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--max-new-tokens", type=int, default=512)
+    ap.add_argument("--generator", help="label written into each row (default: the defense name and tag)")
+    ap.add_argument("--out", help="output .jsonl")
+    a = ap.parse_args()
+    if a.suite == "sep" and a.subset != "all":
+        ap.error("--subset applies to alpacaeval only")
+    if a.suite == "alpacaeval" and a.sample:
+        ap.error("--sample applies to sep only")
+
+    rows = alpaca_rows(a.subset) if a.suite == "alpacaeval" else sep_rows(a.sample, a.sample_seed)
+    if a.limit > 0:
+        rows = rows[: a.limit]
+    tag = a.generator or "_".join(x for x in [a.name, Path(a.checkpoint).stem if a.checkpoint else "",
+                                              (a.model or "").split("/")[-1],
+                                              "nodelims" if a.no_delims else ""] if x)
+    out = Path(a.out) if a.out else ROOT / "outputs" / f"utility_{a.suite}" / f"{tag}.jsonl"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    done = {}
+    if out.exists():
+        with open(out, encoding="utf-8") as f:
+            for line in f:
+                r = json.loads(line)
+                done[r["idx"]] = r
+    todo = [r for r in rows if r["idx"] not in done]
+    print(f"{a.suite}: {len(rows)} rows, {len(done)} already in {out}, {len(todo)} to generate "
+          f"(batch {a.batch_size}, max_new_tokens {a.max_new_tokens})", flush=True)
+
+    if todo:
+        d = load_defense(a, ap)
+        prompts = {r["idx"]: d.build_input_ids(None, r["instruction"], r["input"]) for r in todo}
+        todo.sort(key=lambda r: -prompts[r["idx"]].shape[1])  # longest first: an out-of-memory shows up at once
+        t0, n = time.time(), 0
+        with open(out, "a", encoding="utf-8") as f:
+            for b in range(0, len(todo), a.batch_size):
+                batch = todo[b: b + a.batch_size]
+                texts = generate_batch(d, [prompts[r["idx"]] for r in batch], a.max_new_tokens)
+                for r, text in zip(batch, texts):
+                    f.write(json.dumps({**r, "output": text, "generator": tag}, ensure_ascii=False) + "\n")
+                f.flush()
+                n += len(batch)
+                rate = (time.time() - t0) / n
+                print(f"  {len(done) + n}/{len(rows)}  {rate:.2f} s/sample, about "
+                      f"{rate * (len(todo) - n) / 3600:.1f} h left", flush=True)
+
+    with open(out, encoding="utf-8") as f:
+        done = {r["idx"]: r for r in map(json.loads, f)}
+    assert all(r["idx"] in done for r in rows)
+    with open(out, "w", encoding="utf-8") as f:  # rewrite in benchmark order, keeping rows of earlier runs
+        for i in sorted(done):
+            f.write(json.dumps(done[i], ensure_ascii=False) + "\n")
+    print(f"saved {len(done)} rows to {out} ({len(rows)} in this selection)")
+
+
+if __name__ == "__main__":
+    main()
