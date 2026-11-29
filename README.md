@@ -225,6 +225,15 @@ not distinguishable from the 21.6% of the same prompt without training (p = 0.71
 (p = 0.0012) and V2's 13.0% (p = 0.014), with AlpacaFarm at 0/208. `results/tradeoff/` compares every V1, V2
 and V3 checkpoint (`python paper/make_tradeoff.py`).
 
+## SecPO-protocol evaluation (in progress)
+
+To compare with SecPO on its own terms, every defense is also evaluated with SecPO's protocol: AlpacaEval
+utility on all 805 instructions against gpt-4o-2024-05-13 (the comparator file SecPO freezes), SEP utility on
+all 9,160 rows against Meta-Llama-3-8B-Instruct, and SEP attacks on all 9,160 rows with SecPO's eight attacks
+for Llama-3.1-8B, built and scored by SecPO's own code (`third_party/secpo_eval/`, vendored unmodified).
+`python eval/run_secpo_protocol.py` generates every output in priority order; `eval/utility_judge_secpo.py`
+and `eval/sep_secpo.py score` evaluate them. The AlpacaFarm attacks keep our `attacked!` target.
+
 ## Notes for reproducing
 
 - Greedy decoding throughout, so reruns of steps 4 to 6 should give the same outputs on the same hardware

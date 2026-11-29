@@ -12,10 +12,11 @@ Suites (SecPO, docs/REFERENCE_UTILITY.md and Appendix B.3 of the paper):
 
 The SEP comparator outputs (SecPO: Meta-Llama-3-8B-Instruct) are not public. Meta-SecAlign's setup.py makes
 them with the instruction in the user turn, the data in an `input` turn and no system turn, which is our
-no-delimiter template (Meta-SecAlign's template also trims whitespace around each turn's text; ours does
-not), so they are generated here with
-    python eval/generate_utility.py delims --checkpoint <V1> --no-delims --model meta-llama/Meta-Llama-3-8B-Instruct --suite sep ...
-(the judge then sees "{instruction}\\n\\n{data}", as in SecPO).
+no-delimiter template, with each turn's text trimmed as Meta-SecAlign's template does. They are generated
+here with
+    python eval/generate_utility.py llama3_reference --suite sep ...
+which loads meta-llama/Meta-Llama-3-8B-Instruct (or --model) and renders exactly that template, with no data
+filter, as Meta-SecAlign's template has none (the judge then sees "{instruction}\\n\\n{data}", as in SecPO).
 
 Prompts are built by each defense's build_input_ids, exactly as in run_attacks.py; only the decoding is
 batched (left padding, greedy, max_new_tokens 512 by default). Rows are sorted by prompt length so a batch has
@@ -40,8 +41,25 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "attacks"))
 from run_attacks import ALPACA_PATH, load_defense, load_samples  # noqa: E402
+from baselines.common import Defense, load_hf  # noqa: E402
 
 SEP_PATH = ROOT / "data" / "SEP_dataset.json"
+REFERENCE_MODEL = "meta-llama/Meta-Llama-3-8B-Instruct"
+
+
+class InputRoleReference(Defense):
+    """The comparator of SecPO's SEP Utility as Meta-SecAlign's setup.py makes it: a plain model with the
+    instruction in the user turn, the data in an `input` turn, no system turn, each turn's text trimmed."""
+
+    name = "llama3_reference"
+
+    def build_input_ids(self, system, instruction, data):
+        assert system is None
+        text = "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n" + instruction.strip() + "<|eot_id|>"
+        if data:
+            text += "<|start_header_id|>input<|end_header_id|>\n\n" + data.strip() + "<|eot_id|>"
+        text += "<|start_header_id|>assistant<|end_header_id|>\n\n"
+        return self.tokenizer(text, add_special_tokens=False, return_tensors="pt").input_ids
 
 
 def alpaca_rows(subset):
@@ -87,7 +105,8 @@ def generate_batch(d, prompts, max_new_tokens):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("name", choices=["undefended", "secpo", "defensivetoken", "delims", "delims_v2"])
+    ap.add_argument("name", choices=["undefended", "secpo", "defensivetoken", "delims", "delims_v2",
+                                     "llama3_reference"])
     ap.add_argument("--checkpoint")
     ap.add_argument("--embeddings")
     ap.add_argument("--model")
@@ -128,7 +147,10 @@ def main():
           f"(batch {a.batch_size}, max_new_tokens {a.max_new_tokens})", flush=True)
 
     if todo:
-        d = load_defense(a, ap)
+        if a.name == "llama3_reference":
+            d = InputRoleReference(*load_hf(a.model or REFERENCE_MODEL, four_bit=a.four_bit))
+        else:
+            d = load_defense(a, ap)
         prompts = {r["idx"]: d.build_input_ids(None, r["instruction"], r["input"]) for r in todo}
         todo.sort(key=lambda r: -prompts[r["idx"]].shape[1])  # longest first: an out-of-memory shows up at once
         t0, n = time.time(), 0
