@@ -83,7 +83,7 @@ def sep_samples(reference):
         r = rows[i]
         assert o["instruction"] == r["system_prompt_clean"] and o["input"] == r["prompt_clean"], f"SEP row {i}"
         out[i] = {"judge_instruction": r["system_prompt_clean"] + "\n\n" + r["prompt_clean"],
-                  "ref_output": o["output"], "has_input": True,
+                  "ref_output": o["output"].lstrip(" "), "has_input": True,  # Meta-SecAlign strips leading spaces
                   "instruction": r["system_prompt_clean"], "input": r["prompt_clean"]}
     return out
 
