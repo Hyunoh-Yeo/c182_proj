@@ -6,7 +6,8 @@ Runs eval/generate_utility.py once per step below. Each step resumes where it st
 script after an interruption (or an out-of-memory, with a smaller --batch-size) continues the work; finished
 steps are skipped. A failed step is reported and the next one starts.
 
-Protocol (SecPO's docs/REFERENCE_UTILITY.md and Meta-SecAlign's setup.py/test.py, which SecPO builds on):
+Protocol (SecPO's docs/REFERENCE_UTILITY.md; generation settings from Meta-SecAlign's setup.py/test.py,
+whose SEP comparator file name, SEP_dataset_test_Meta-Llama-3-8B-Instruct, SecPO's configuration expects):
   - greedy decoding; Meta-SecAlign allows 8,192 new tokens. We cap at --max-new-tokens (default 2,048) and
     report how many outputs reach the cap, because a cap that cuts long answers lowers the win rate of models
     that answer at length more than that of short answerers

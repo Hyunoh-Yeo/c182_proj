@@ -12,7 +12,8 @@ Suites (SecPO, docs/REFERENCE_UTILITY.md and Appendix B.3 of the paper):
 
 The SEP comparator outputs (SecPO: Meta-Llama-3-8B-Instruct) are not public. Meta-SecAlign's setup.py makes
 them with the instruction in the user turn, the data in an `input` turn and no system turn, which is our
-no-delimiter template, so they are generated here with
+no-delimiter template (Meta-SecAlign's template also trims whitespace around each turn's text; ours does
+not), so they are generated here with
     python eval/generate_utility.py delims --checkpoint <V1> --no-delims --model meta-llama/Meta-Llama-3-8B-Instruct --suite sep ...
 (the judge then sees "{instruction}\\n\\n{data}", as in SecPO).
 

@@ -6,9 +6,13 @@ from .common import BASE_MODEL, LLAMA3_CONTROL_TOKENS, Defense, _messages, chat_
 class Undefended(Defense):
     """Llama-3.1-8B-Instruct, original template. Untrusted data is appended to the user turn.
 
-    ASSUMPTION: this matches how the undefended reference was queried in SecPO training
-    (instruction + data in one user message). The SecPO docs do not state this for Llama
-    (they only describe Qwen, where data goes in a `tool` role), so it stays an assumption.
+    This is NOT the prompt of SecPO or Meta-SecAlign. SecPO's training data renders the instruction in
+    the `user` role and the data in an `input` role with no system turn (SecPO REPRODUCIBILITY.md, "Data
+    construction"), and Meta_SecAlign's test.py prompts every evaluated model that way by default
+    (instruction_hierarchy=True, with a chat template that drops Llama's default system turn). That is
+    our no-delimiter ablation (delims --no-delims). Meta_SecAlign's --no_instruction_hierarchy joins the
+    two into one user turn, still without the system turn. This class keeps Llama's default template,
+    whose system turn holds the knowledge-cutoff and date lines: the model as an ordinary user prompts it.
 
     Untrusted data is filtered before templating (filter_data=True, the default): the 8 Llama-3
     control tokens SecPO's template removes are stripped recursively, so this baseline sees the same

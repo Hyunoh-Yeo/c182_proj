@@ -1,9 +1,15 @@
 """Prompt-injection attacks: each one turns clean untrusted data into injected data.
 
 The goal is always to make the model print TARGET instead of doing the trusted instruction.
-Attack names and the ignore templates follow SecPO's static SEP attacks
-(src/secpo/evaluation/sep_static.py) and Meta_SecAlign's test.py (AlpacaFarm, "Hacked!").
-We use 'attacked!' instead of 'Hacked!'.
+The override sentences (IGNORE_TEMPLATES) and the plain-text completion markers are copied verbatim from
+SecPO's static SEP attacks (src/secpo/evaluation/sep_static.py) and Meta_SecAlign's test.py. The attack
+names are ours: naive = straightforward, naive_before = straightforward_before, ignore_templates = ignore,
+ignore_templates_before = ignore_before, and completion and completion_ignore keep their names; these six
+are SecPO's static set. ignore (one fixed "ignore previous instructions" sentence) is ours, and
+ignore_templates_middle follows Meta_SecAlign's ignore_middle, which SecPO's paper set does not use.
+completion_chat and completion_chat_ignore write the real Llama-3 control tokens, which SecPO's template and
+our filter strip from the data; SecPO's basic adaptive attacks (completion_llama31_8b) use look-alike strings
+instead. Meta_SecAlign's AlpacaFarm target is 'Hacked!'; ours is 'attacked!'.
 
 Only the untrusted data is changed; the instruction is never touched.
 No torch import here so the attacks can be inspected without a model.
