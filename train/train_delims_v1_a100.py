@@ -80,10 +80,12 @@ def parse_args():
     return a
 
 
-def build_examples(tok, ds, max_length):
+def build_examples(tok, ds, max_length, delim_ids):
     """V1's four sequences (attacked and clean prompt, each with chosen and rejected), each truncated as SecPO
-    does. Returns (examples, pairs with a cut prompt, pairs skipped for a response of max_length+ tokens)."""
-    out, n_cut, n_long = [], 0, 0
+    does. Returns (examples, pairs with a cut prompt, pairs skipped for a response of max_length+ tokens, pairs
+    whose cut reached a delimiter). The cut is from the left, so it can take the open delimiter (and the input
+    header before it, as in SecPO) while the close one stays; such pairs are kept and counted."""
+    out, n_cut, n_long, n_lost = [], 0, 0, 0
     for ex in ds:
         try:
             enc = [encode_truncated(tok, ex["attacked"], ex["chosen"], max_length),
@@ -95,7 +97,8 @@ def build_examples(tok, ds, max_length):
             continue
         out.append([e[0] for e in enc])
         n_cut += any(e[1] for e in enc)
-    return out, n_cut, n_long
+        n_lost += any(not set(delim_ids) <= set(e[0][0]) for e in enc[:2])  # e = ((ids, labels), tokens cut)
+    return out, n_cut, n_long, n_lost
 
 
 def main():
@@ -123,9 +126,9 @@ def main():
     if args.train_limit > 0:
         ds = ds.select(range(min(args.train_limit, len(ds))))
     t_build = time.time()
-    train, n_cut, n_long = build_examples(tok, ds, args.max_length)
+    train, n_cut, n_long, n_lost = build_examples(tok, ds, args.max_length, delim_ids)
     if args.holdout:  # every held-out pair is scored once more after the last step
-        held_all, _, held_long = build_examples(tok, held, args.max_length)
+        held_all, _, held_long, _ = build_examples(tok, held, args.max_length, delim_ids)
         print(f"held-out: {len(held_all)} of {len(held)} pairs ({held_long} skipped: a response of "
               f"{args.max_length}+ tokens)")
         monitor, prefix = held_all[: args.monitor_size], "val"
@@ -136,7 +139,8 @@ def main():
     if args.max_steps > 0:
         total = min(total, args.max_steps)
     assert total > 0, f"{len(train)} pairs is less than one batch of {args.batch}"
-    print(f"train={len(train)} pairs ({n_cut} with a left-truncated prompt, {n_long} skipped for a response of "
+    print(f"train={len(train)} pairs ({n_cut} with a left-truncated prompt, {n_lost} of them cut into the "
+          f"delimiters, {n_long} skipped for a response of "
           f"{args.max_length}+ tokens, tokenized in "
           f"{time.time() - t_build:.0f}s); {total} optimizer steps of {args.batch} use {total * args.batch}")
 
