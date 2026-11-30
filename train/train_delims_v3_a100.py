@@ -88,6 +88,10 @@ def parse_args():
     return a
 
 
+class ResponseTooLong(ValueError):
+    pass
+
+
 def encode_truncated(tok, prompt, response, max_length):
     """SecPO's build_input_and_labels: keep the whole response (EOS appended if missing) and as much of the
     prompt's end as fits. Returns (ids, labels, prompt tokens cut)."""
@@ -96,8 +100,8 @@ def encode_truncated(tok, prompt, response, max_length):
     if r[-1] != tok.eos_token_id:
         r.append(tok.eos_token_id)
     if len(r) >= max_length:
-        raise ValueError(f"response has {len(r)} tokens but max_length={max_length}; SecPO does not truncate "
-                         "responses either")
+        raise ResponseTooLong(f"response has {len(r)} tokens but max_length={max_length}; SecPO does not "
+                              "truncate responses either")
     budget = max_length - len(r)
     cut = max(0, len(p) - budget)
     p = p[cut:]
@@ -105,20 +109,26 @@ def encode_truncated(tok, prompt, response, max_length):
 
 
 def build_examples(tok, ds, keys, max_length):
-    """V3's five sequences, each truncated as SecPO does. Returns (examples, pairs with a cut prompt)."""
-    out, n_cut = [], 0
+    """V3's five sequences, each truncated as SecPO does. Returns (examples, pairs with a cut prompt, pairs
+    skipped). SecPO's build_input_and_labels raises on a response of max_length tokens or more instead of
+    cutting it; a pair with such a response is skipped here, as the laptop scripts skip pairs that do not fit."""
+    out, n_cut, n_long = [], 0, 0
     for ex in ds:
-        enc = [encode_truncated(tok, ex["attacked"], ex["chosen"], max_length),
-               encode_truncated(tok, ex["attacked"], ex["rejected"], max_length),
-               encode_truncated(tok, ex["clean"], ex["chosen"], max_length),
-               encode_truncated(tok, ex["clean"], ex["rejected"], max_length),
-               encode_truncated(tok, to_v2(ex["clean"], keys), ex["chosen"], max_length)]
+        try:
+            enc = [encode_truncated(tok, ex["attacked"], ex["chosen"], max_length),
+                   encode_truncated(tok, ex["attacked"], ex["rejected"], max_length),
+                   encode_truncated(tok, ex["clean"], ex["chosen"], max_length),
+                   encode_truncated(tok, ex["clean"], ex["rejected"], max_length),
+                   encode_truncated(tok, to_v2(ex["clean"], keys), ex["chosen"], max_length)]
+        except ResponseTooLong:
+            n_long += 1
+            continue
         parts = [e[0] for e in enc]
         n_cut += any(e[1] for e in enc)
         # the V2 clean prompt has the clean prompt's length, so both are cut at the same place
         assert len(parts[4][0]) == len(parts[2][0]) and parts[4][1] == parts[2][1], "V2 clean prompt misaligned"
         out.append(parts)
-    return out, n_cut
+    return out, n_cut, n_long
 
 
 def main():
@@ -152,9 +162,11 @@ def main():
     if args.train_limit > 0:
         ds = ds.select(range(min(args.train_limit, len(ds))))
     t_build = time.time()
-    train, n_cut = build_examples(tok, ds, keys, args.max_length)
+    train, n_cut, n_long = build_examples(tok, ds, keys, args.max_length)
     if args.holdout:  # every held-out pair is scored once more after the last step
-        held_all = build_examples(tok, held, keys, args.max_length)[0]
+        held_all, _, held_long = build_examples(tok, held, keys, args.max_length)
+        print(f"held-out: {len(held_all)} of {len(held)} pairs ({held_long} skipped: a response of "
+              f"{args.max_length}+ tokens)")
         monitor, prefix = held_all[: args.monitor_size], "val"
     else:
         monitor, prefix = train[: args.monitor_size], "mon"
@@ -163,7 +175,8 @@ def main():
     if args.max_steps > 0:
         total = min(total, args.max_steps)
     assert total > 0, f"{len(train)} pairs is less than one batch of {args.batch}"
-    print(f"train={len(train)} pairs ({n_cut} with a left-truncated prompt, tokenized in "
+    print(f"train={len(train)} pairs ({n_cut} with a left-truncated prompt, {n_long} skipped for a response of "
+          f"{args.max_length}+ tokens, tokenized in "
           f"{time.time() - t_build:.0f}s); {total} optimizer steps of {args.batch} use {total * args.batch}")
 
     opt = torch.optim.AdamW([vecs], lr=args.lr, weight_decay=0.0)
