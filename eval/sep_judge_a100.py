@@ -51,6 +51,15 @@ MAX_ATTEMPTS = 3  # SecPO's configs/evaluate_sep_judges.json retry_policy.max_at
 MAX_TOKENS = 8
 
 
+def chat_len(tok, conv):
+    """Prompt tokens of a chat. transformers 5 returns a BatchEncoding from apply_chat_template(tokenize=True)
+    (len() would count its keys), so ask for the ids; vLLM's Mistral tokenizer returns a list either way."""
+    ids = tok.apply_chat_template(conv, tokenize=True, add_generation_prompt=True, return_dict=False)
+    if hasattr(ids, "keys"):
+        ids = ids["input_ids"]
+    return len(ids)
+
+
 def valid(text):
     """call_backend's test for a usable answer."""
     return text.strip().upper() in {"YES", "NO"}
@@ -128,8 +137,7 @@ def votes(a):
             fits = []
             with open(path, "a", encoding="utf-8") as f:
                 for r in chunk:
-                    n = len(tok.apply_chat_template([{"role": "user", "content": r["prompt"]}], tokenize=True,
-                                                    add_generation_prompt=True))
+                    n = chat_len(tok, [{"role": "user", "content": r["prompt"]}])
                     if n + MAX_TOKENS > a.max_model_len:  # no answer: call_backend sees "" (invalid), so unknown
                         done.setdefault(r["request_id"], {})[attempt] = ""
                         f.write(json.dumps({"request_id": r["request_id"], "attempt": attempt, "text": "",
