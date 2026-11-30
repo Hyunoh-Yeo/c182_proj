@@ -14,6 +14,7 @@ Defenses. Every defense here is Llama with a few rows of the input embedding mat
 writes, once, a bf16 Hugging Face checkpoint with the rows already in place, built by the same loaders as every
 other benchmark (baselines/), and vLLM serves it as an ordinary model:
   v1, v2, v3      our trained vectors written into their reserved-token rows (baselines/delims*.py)
+  v3a100, v2a100  the same for V3 and V2 trained with SecPO's training settings (train/train_delims_v3_a100.py)
   defensivetoken  the 5 DefensiveToken vectors appended as new tokens, exactly as DefensiveToken's setup.py
   nodelims, undefended   meta-llama/Llama-3.1-8B-Instruct, unchanged
   secpo           Sizhe-Chen/Llama-3.1-8B-Instruct-SecPO, a merged release, unchanged
@@ -70,8 +71,12 @@ DEFENSES = {
     "undefended": dict(kind="undefended"),
     "defensivetoken": dict(kind="defensivetoken", embeddings="defensivetokens.json"),
     "llama3": dict(kind="llama3_reference"),
+    # trained with SecPO's training settings (train/train_delims_v3_a100.py); scripts/nersc/final_v3_a100.sbatch
+    # puts the final vectors here
+    "v3a100": dict(kind="delims_v2", checkpoint="checkpoints/v3a100/delims_v3_final.pt"),
+    "v2a100": dict(kind="delims_v2", checkpoint="checkpoints/v2a100/delims_v3_final.pt"),
 }
-EXPORTED = ("v1", "v2", "v3", "defensivetoken")
+EXPORTED = ("v1", "v2", "v3", "defensivetoken", "v3a100", "v2a100")
 TASKS = ("alpacaeval", "sep_utility", "sep_attacks")
 SEP_READY = OUT / "sep_utility" / "llama3.ready"  # written after SEP_dataset_test.json covers the reference
 

@@ -249,6 +249,20 @@ sbatch -A <GPU account> scripts/nersc/run_protocol.sbatch      # everything, 4 G
 Outputs go to `outputs/nersc_protocol/{alpacaeval,sep_utility,sep_attacks}/<defense>.jsonl`, in the format the
 judges read.
 
+`train/train_delims_v3_a100.py` trains V3 (V2 with `--kl_weight 0`) with SecPO's training settings where the
+laptop run differed: bf16 instead of 4-bit, batch 256 for 74 steps instead of 16 for 1,163, over-length prompts
+left-truncated instead of dropped, and all 19,143 pairs with no held-out split. The learning rate is chosen on
+the laptop runs' 500 held-out pairs, then the final run uses all pairs; the result is evaluated as `v3a100`:
+
+```bash
+sbatch -A <GPU account> scripts/nersc/sweep_v3_a100.sbatch                # 4 learning rates, one per GPU
+python train/summarize_sweep_v3_a100.py
+LR=<chosen> sbatch -A <GPU account> scripts/nersc/final_v3_a100.sbatch    # train on all pairs, then generate
+```
+
+SecPO trains Llama online, with injections regenerated against the current policy at every step; this stays
+offline, on the injections saved in SecPO's released training set, as SecPO's Qwen recipe does.
+
 ## Notes for reproducing
 
 - Greedy decoding throughout, so reruns of steps 4 to 6 should give the same outputs on the same hardware
