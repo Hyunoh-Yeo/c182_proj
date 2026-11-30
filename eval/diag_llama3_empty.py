@@ -1,8 +1,9 @@
 """
 Which part of the Meta-SecAlign comparator prompt makes Meta-Llama-3-8B-Instruct answer with nothing?
 
-`run llama3` (eval/nersc_protocol.py) reproduces Meta_SecAlign/setup.py's text path: its chat template leaves
-"\n    " after the assistant header, and vLLM adds a second BOS to a text prompt that already starts with one.
+`run llama3` (eval/nersc_protocol.py) first reproduced Meta_SecAlign/setup.py's text path as rendered: its chat
+template leaves "\n    " after the assistant header, and vLLM adds a second BOS to a text prompt that already starts
+with one. (Since this check, metasecalign_reference_text leaves the "\n    " out; the variants below add it back.)
 Some SEP answers come back empty (the first token is the end token), which SecPO's SEP attack builder rejects,
 while the 9,160-row file SecPO evaluated had none. This regenerates the rows whose answer is empty under four
 prompts and counts how many stay empty:
@@ -54,9 +55,10 @@ def main():
 
     def prompt_ids(i, variant):
         text = metasecalign_reference_text(rows[i]["instruction"], rows[i]["input"])
-        assert text.startswith(tok.bos_token) and text.endswith(SUFFIX), "comparator prompt changed"
-        if variant in ("no_suffix", "stock"):
-            text = text[: -len(SUFFIX)]
+        text = text[: -len(SUFFIX)] if text.endswith(SUFFIX) else text
+        assert text.startswith(tok.bos_token) and text.endswith("<|end_header_id|>\n\n"), "comparator prompt changed"
+        if variant in ("as_run", "one_bos"):
+            text += SUFFIX
         ids = tok(text, add_special_tokens=False).input_ids  # starts with the template's own BOS
         assert ids[0] == bos and ids[1] != bos
         if variant in ("as_run", "no_suffix"):

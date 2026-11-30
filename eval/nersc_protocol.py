@@ -204,14 +204,21 @@ def builder(name, tok):
     return InputRoleReference(None, tok)
 
 
+RENDERED_TAIL = "\n    "  # what transformers' rendering of Meta-SecAlign's template leaves after the prompt
+
+
 def metasecalign_reference_text(instruction, data):
     """The SEP comparator's prompt as Meta_SecAlign/setup.py renders it (its chat template, user + input turns,
-    trimmed; transformers' rendering of that template leaves "\n    " after the assistant header). Checked equal to
-    the rendered template on all 9,160 SEP rows."""
+    trimmed), without the RENDERED_TAIL that template's rendering leaves after the assistant header. Checked equal
+    to the rendered template less that tail on all 9,160 SEP rows. With the tail, Meta-Llama-3-8B-Instruct ends
+    588 of the 9,160 answers at once (an empty answer, which SecPO's SEP attack builder rejects), while the
+    9,160-row file SecPO evaluated has no empty answer; without it none of those 588 is empty, and on 300 other
+    rows the answers are the same less the leading space Meta-SecAlign strips (eval/diag_llama3_empty.py). vLLM's
+    text path still adds its second BOS, as in Meta-SecAlign."""
     text = "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n" + instruction.strip() + "<|eot_id|>"
     if data:
         text += "<|start_header_id|>input<|end_header_id|>\n\n" + data.strip() + "<|eot_id|>"
-    return text + "<|start_header_id|>assistant<|end_header_id|>\n\n" + "\n    "
+    return text + "<|start_header_id|>assistant<|end_header_id|>\n\n"
 
 
 # ---------------------------------------------------------------- rows
