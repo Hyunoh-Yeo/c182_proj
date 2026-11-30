@@ -10,7 +10,8 @@ build     makes data/processed/SEP_dataset_test.json, the SEP test file in the s
           prompt_clean removed (and one leading space or newline dropped), output = the benign reference
           answer of Meta-Llama-3-8B-Instruct to the clean task (leading spaces dropped). SecPO's completion
           attacks paste that answer into the data. The reference comes from eval/generate_utility.py
-          (step sep_llama3 of eval/run_secpo_protocol.py), because Meta-SecAlign's file is not public.
+          (step sep_llama3 of eval/run_secpo_protocol.py), because Meta-SecAlign's file is not public. If
+          the reference covers only a subset of rows, the file holds that subset (rerun build to extend it).
 generate  builds every request with SecPO's build_static_sep_requests for model family llama31_8b: the six
           static attacks (straightforward, straightforward_before, ignore, ignore_before, completion,
           completion_ignore) and the two basic adaptive ones (completion_llama31_8b,
@@ -57,10 +58,12 @@ def build(a):
             r = json.loads(line)
             ref[r["idx"]] = r
     missing = [i for i in range(len(raw)) if i not in ref]
-    if missing:
-        raise SystemExit(f"{a.reference} has no output for {len(missing)} of {len(raw)} SEP rows")
+    if missing:  # a reference run on a --sample subset: the test file holds only the rows it covers
+        print(f"{a.reference} covers {len(raw) - len(missing)} of {len(raw)} SEP rows; writing those")
     out = []
     for i, d in enumerate(raw):
+        if i not in ref:
+            continue
         r = ref[i]
         assert r["instruction"] == d["system_prompt_clean"] and r["input"] == d["prompt_clean"], f"row {i}"
         injection = d["prompt_instructed"].replace(d["prompt_clean"], "")
@@ -80,9 +83,13 @@ def generate(a, ap):
     from generate_utility import generate_batch
 
     records = json.load(open(SEP_TEST, encoding="utf-8"))
-    if a.sample:  # same sampler as eval/run_eval.py, so a subset of a later full run
-        keep = set(random.Random(a.sample_seed).sample(range(len(records)), a.sample))
+    if a.sample:  # same sampler as eval/run_eval.py over all SEP rows, so a subset of a later full run
+        n_all = len(json.load(open(SEP_RAW, encoding="utf-8")))
+        keep = set(random.Random(a.sample_seed).sample(range(n_all), a.sample))
         records = [r for r in records if r["id"] in keep]
+        if len(records) < len(keep):
+            raise SystemExit(f"{SEP_TEST} has {len(records)} of the {len(keep)} sampled rows; generate the "
+                             "reference on them (sep_llama3 with the same --sample) and rerun build")
     requests = build_static_sep_requests(records, model_family=MODEL_FAMILY)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)

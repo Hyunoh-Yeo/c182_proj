@@ -14,14 +14,14 @@ Benchmarks (SecPO's protocol; see eval/generate_utility.py and eval/sep_secpo.py
   SEP attacks          9,160 rows x SecPO's 8 attacks for Llama-3.1-8B (6 static, 2 basic adaptive), up to 512
                        new tokens; the attacks are built by SecPO's own code (third_party/secpo_eval)
 
-Order (all 9,160 SEP rows for every defense needs several hundred GPU hours on one laptop, so the defenses that
-carry the paper's comparison come first, then every other defense on a --rest-sample subset, then the same steps
-extended to all rows; a subset is part of the full set, so the extension only adds rows):
-  1. AlpacaEval utility, all configurations
-  2. sep_llama3 (needed by the SEP attacks: completion attacks paste its answer) and sepsec_build
-  3. all rows: sepsec_v3, sepsec_secpo, sep_v3, sep_secpo, sep_nodelims, sepsec_nodelims
-  4. --rest-sample rows: V1, V2, undefended and DefensiveToken on both SEP benchmarks
-  5. unless --no-extend: step 4 again on all rows
+Order. All 9,160 SEP rows for every defense needs weeks of GPU time on one laptop, so the SEP benchmarks grow
+in rounds over --schedule (default 1000,2000,4000,9160 rows, seed 42; each round's rows include the previous
+round's, and every step resumes, so a round only adds rows). Within a round the defenses carrying the paper's
+comparison come first. Whenever the run is stopped, every defense has the same completed rounds, so they are
+compared on the same rows.
+  1. AlpacaEval utility, all configurations, all 805 instructions
+  2. for each round N: sep_llama3 and sepsec_build on N rows; then on N rows sepsec_v3, sepsec_secpo,
+     sepsec_nodelims, sep_v3, sep_secpo, sep_nodelims; then the same for V1, V2, undefended and DefensiveToken
 
 Outputs: outputs/secpo_protocol/{alpacaeval,sep_utility,sep_attacks}/<step>.jsonl.
 """
@@ -82,13 +82,13 @@ PHASE2 = [
                     "--max-new-tokens", UTIL_TOKENS, "--generator", "sep_llama3", "--out", str(LLAMA3)], True),
     ("sepsec_build", [SEP_SECPO, "build", "--reference", str(LLAMA3)], False),
 ]
-PHASE3 = [
+CORE = [
     attacks("v3", "sepsec_v3"),
     attacks("secpo", "sepsec_secpo"),
+    attacks("nodelims", "sepsec_nodelims"),
     util("v3", SEP, "sep_utility", "sep_v3"),
     util("secpo", SEP, "sep_utility", "sep_secpo"),
     util("nodelims", SEP, "sep_utility", "sep_nodelims"),
-    attacks("nodelims", "sepsec_nodelims"),
 ]
 REST = []
 for d in ("v1", "v2", "undefended", "defensivetoken"):
@@ -112,23 +112,28 @@ def run(name, argv, gpu, batch_size, sample=0):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--batch-size", type=int, default=16)
-    ap.add_argument("--rest-sample", type=int, default=1000, help="SEP rows for phase 4 (0 = skip to all rows)")
-    ap.add_argument("--no-extend", action="store_true", help="stop after phase 4")
+    ap.add_argument("--schedule", default="1000,2000,4000,9160", help="SEP rows per round (9160 = all)")
     ap.add_argument("--only", help="comma list of step names (default: all)")
     a = ap.parse_args()
-    all_steps = PHASE1 + PHASE2 + PHASE3 + REST
+    all_steps = PHASE1 + PHASE2 + CORE + REST
     names = a.only.split(",") if a.only else [s[0] for s in all_steps]
     unknown = set(names) - {s[0] for s in all_steps}
     if unknown:
         raise SystemExit(f"unknown steps {sorted(unknown)}; choose from {', '.join(s[0] for s in all_steps)}")
+    rounds = [int(x) for x in a.schedule.split(",")]
+    plan = [(s, 0) for s in PHASE1]
+    for n in rounds:
+        n = 0 if n >= 9160 else n
+        plan += [(s, n) for s in PHASE2 + CORE + REST]
     failed = []
-    plan = [(s, 0) for s in PHASE1 + PHASE2 + PHASE3]
-    if a.rest_sample:
-        plan += [(s, a.rest_sample) for s in REST]
-    if not a.no_extend or not a.rest_sample:
-        plan += [(s, 0) for s in REST]
     for (name, argv, gpu), sample in plan:
-        if name in names and run(name, argv, gpu, a.batch_size, sample):
+        if name not in names:
+            continue
+        if name == "sepsec_build":  # not a GPU step; rebuild from whatever the reference now covers
+            code = run(name, argv, False, a.batch_size)
+        else:
+            code = run(name, argv, gpu, a.batch_size, sample)
+        if code:
             failed.append(name)
     print("done" + (f"; failed: {', '.join(dict.fromkeys(failed))}" if failed else ""))
 
