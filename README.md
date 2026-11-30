@@ -260,6 +260,15 @@ python train/summarize_sweep_v3_a100.py
 LR=<chosen> sbatch -A <GPU account> scripts/nersc/final_v3_a100.sbatch    # train on all pairs, then generate
 ```
 
+V1 is trained the same way by `train/train_delims_v1_a100.py`: the laptop V1's data, delimiters and init, with the
+same SecPO settings; the result is evaluated as `v1a100`:
+
+```bash
+sbatch -A <GPU account> scripts/nersc/sweep_v1_a100.sbatch                # 4 learning rates, one per GPU
+python train/summarize_sweep_v3_a100.py --variant v1
+LR=<chosen> sbatch -A <GPU account> scripts/nersc/final_v1_a100.sbatch    # train on all pairs, then generate
+```
+
 SecPO trains Llama online, with injections regenerated against the current policy at every step; this stays
 offline, on the injections saved in SecPO's released training set, as SecPO's Qwen recipe does.
 
