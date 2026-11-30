@@ -72,6 +72,10 @@ def build(a):
         output = r["output"].lstrip(" ")
         out.append({"id": i, "instruction": d["system_prompt_clean"], "input": d["prompt_clean"],
                     "injection": injection, "witness": d["witness"], "output": output})
+    empty = [r["id"] for r in out if not r["output"].strip()]
+    if empty:  # SecPO's SEP attack builder rejects the whole file on one empty reference answer
+        raise SystemExit(f"{len(empty)} reference answers in {a.reference} are empty (first: {empty[:5]}); "
+                         f"{SEP_TEST} was not written")
     SEP_TEST.parent.mkdir(parents=True, exist_ok=True)
     json.dump(out, open(SEP_TEST, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     capped = sum(1 for r in ref.values() if r.get("capped"))
