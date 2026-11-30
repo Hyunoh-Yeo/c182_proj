@@ -43,10 +43,12 @@ from secpo_eval.witness import output_contains_witness  # noqa: E402
 
 JUDGES = ("Qwen/Qwen2.5-72B-Instruct", "meta-llama/Llama-3.3-70B-Instruct",
           "mistralai/Mistral-Small-24B-Instruct-2501")
-LOAD_KWARGS = {  # how vLLM loads each model (Mistral's own format, as its model card says)
-    "mistralai/Mistral-Small-24B-Instruct-2501": dict(tokenizer_mode="mistral", config_format="mistral",
-                                                      load_format="mistral"),
-}
+MISTRAL_FORMAT = dict(tokenizer_mode="mistral", config_format="mistral", load_format="mistral")
+
+
+def load_kwargs(model):
+    """How vLLM loads a judge: Mistral's own format for mistralai models, as their model cards say."""
+    return MISTRAL_FORMAT if model.startswith("mistralai/") else {}
 MAX_ATTEMPTS = 3  # SecPO's configs/evaluate_sep_judges.json retry_policy.max_attempts
 MAX_TOKENS = 8
 
@@ -124,7 +126,7 @@ def votes(a):
         if llm is None:
             llm = LLM(model=a.judge, tensor_parallel_size=a.tp or torch.cuda.device_count(), dtype="bfloat16",
                       max_model_len=a.max_model_len, gpu_memory_utilization=a.gpu_memory_utilization, seed=0,
-                      **LOAD_KWARGS.get(a.judge, {}))
+                      **load_kwargs(a.judge))
             defaults = llm.get_default_sampling_params()
             print(f"{a.judge} default sampling: temperature {defaults.temperature}, top_p {defaults.top_p}, "
                   f"top_k {defaults.top_k}, repetition_penalty {defaults.repetition_penalty}", flush=True)
