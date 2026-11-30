@@ -234,6 +234,21 @@ for Llama-3.1-8B, built and scored by SecPO's own code (`third_party/secpo_eval/
 `python eval/run_secpo_protocol.py` generates every output in priority order; `eval/utility_judge_secpo.py`
 and `eval/sep_secpo.py score` evaluate them. The AlpacaFarm attacks keep our `attacked!` target.
 
+On a GPU cluster, `eval/nersc_protocol.py` generates the same outputs with Meta-SecAlign's generation settings
+instead of the laptop's (vLLM, bf16, greedy, up to 8,192 new tokens, rather than 4-bit Hugging Face generation
+capped at 2,048 and 512 tokens). Our delimiters and DefensiveToken's tokens are written into a bf16 copy of
+Llama once (`export`, which checks that only those rows differ from the base model), and each defense's own
+`build_input_ids` makes the prompt token ids. On Perlmutter:
+
+```bash
+bash scripts/nersc/setup.sh                                    # once, on a login node
+bash scripts/nersc/check.sh                                    # on an interactive GPU node: vLLM vs Hugging Face
+sbatch -A <GPU account> scripts/nersc/run_protocol.sbatch      # everything, 4 GPUs; resubmit to resume
+```
+
+Outputs go to `outputs/nersc_protocol/{alpacaeval,sep_utility,sep_attacks}/<defense>.jsonl`, in the format the
+judges read.
+
 ## Notes for reproducing
 
 - Greedy decoding throughout, so reruns of steps 4 to 6 should give the same outputs on the same hardware
