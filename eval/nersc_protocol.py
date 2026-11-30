@@ -255,6 +255,8 @@ def generate_task(llm, tok, d, name, task, a):
         text_of = lambda r: (r["instruction"], r["input"])
     if a.limit > 0:
         rows = rows[: a.limit]
+    if task == "alpacaeval" and a.alpaca_limit > 0:
+        rows = rows[: a.alpaca_limit]
     done = {}
     if out.exists():
         for line in open(out, encoding="utf-8"):
@@ -367,6 +369,7 @@ def main():
     r.add_argument("--sample", type=int, default=0, help="SEP rows (0 = all 9,160)")
     r.add_argument("--sample-seed", type=int, default=42)
     r.add_argument("--limit", type=int, default=-1, help="first N rows of each task (checks)")
+    r.add_argument("--alpaca-limit", type=int, default=-1, help="first N AlpacaEval rows only (checks)")
     r.add_argument("--max-tokens", type=int, default=8192, help="Meta-SecAlign's max_tokens")
     r.add_argument("--max-model-len", type=int, default=32768,
                    help="context window given to vLLM (capped at the model's own)")

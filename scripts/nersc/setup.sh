@@ -10,7 +10,7 @@ python -m venv "$C182_VENV"
 source "$C182_VENV/bin/activate"
 pip install --upgrade pip
 # vllm 0.34.0 pins torch 2.14.0 and accepts transformers 5.16.1 to 5.22; 5.21.0 is the repo's pin
-pip install vllm==0.34.0 transformers==5.21.0 peft==0.21.0 accelerate==1.15.0 safetensors huggingface_hub
+pip install vllm==0.34.0 transformers==5.21.0 peft==0.21.0 accelerate==1.15.0 safetensors huggingface_hub datasets
 if [ ! -f defensivetokens.json ]; then
     curl -fLO https://raw.githubusercontent.com/Sizhe-Chen/DefensiveToken/main/defensivetokens.json
 fi
