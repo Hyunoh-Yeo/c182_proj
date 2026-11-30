@@ -263,6 +263,16 @@ LR=<chosen> sbatch -A <GPU account> scripts/nersc/final_v3_a100.sbatch    # trai
 SecPO trains Llama online, with injections regenerated against the current policy at every step; this stays
 offline, on the injections saved in SecPO's released training set, as SecPO's Qwen recipe does.
 
+The outputs are judged with local models instead of SecPO's API judges, with SecPO's and AlpacaEval's rules
+unchanged: `eval/utility_judge_secpo_a100.py` reproduces AlpacaEval's pairwise annotator (its order rule, draws
+for identical outputs, the binarized `logprob_parser` and `get_winrate`) with Qwen2.5-72B-Instruct as the judge,
+and `eval/sep_judge_a100.py` runs SecPO's own `evaluate_rows` (witness gate, 3 judges x 3 trials, unanimous YES)
+with Qwen2.5-72B-Instruct, Llama-3.3-70B-Instruct and Mistral-Small-24B-Instruct-2501 as the three judges:
+
+```bash
+sbatch -A <GPU account> scripts/nersc/judge_a100.sbatch      # 4 x A100 80GB; rerun to judge new outputs
+```
+
 ## Notes for reproducing
 
 - Greedy decoding throughout, so reruns of steps 4 to 6 should give the same outputs on the same hardware
