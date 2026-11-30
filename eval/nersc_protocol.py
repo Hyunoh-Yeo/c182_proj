@@ -22,9 +22,15 @@ other benchmark (baselines/), and vLLM serves it as an ordinary model:
 export checks the saved file against the base model: only the replaced rows differ, the output layer is
 unchanged, and the replaced rows hold the trained vectors.
 
-Prompts. Each defense's own build_input_ids (the same code as every laptop benchmark) makes the token ids, and
-vLLM receives those ids, so every model sees exactly its trained template with one <|begin_of_text|>.
-(Meta-SecAlign passes rendered text to vLLM instead.)
+Prompts. Each evaluated defense's own build_input_ids (the same code as every laptop benchmark) makes the token
+ids, and vLLM receives those ids, so every model sees exactly its trained template with one <|begin_of_text|>.
+Meta-SecAlign instead passes the rendered text to vLLM, which tokenizes it with add_special_tokens and so puts a
+second <|begin_of_text|> in front; we keep each model on the prompt it was trained with.
+The comparator (llama3) is the exception: it is a fixed data file, so it is made exactly the way SecPO's file was
+(Meta_SecAlign/setup.py, "Process SEP dataset"): the text of Meta-SecAlign's chat template with the instruction
+in a user turn and the data in an input turn, both trimmed, which as transformers renders that template ends with
+an extra "\n" and four spaces after the assistant header, passed to vLLM as text (so with the second
+<|begin_of_text|>), and with leading spaces dropped from the answers when the SEP test file is built.
 
 Tasks (all rows by default; each resumes, and rows are taken in a random order fixed by their id, so a run cut
 short by the wall clock has covered a random sample):
@@ -189,6 +195,16 @@ def builder(name, tok):
     return InputRoleReference(None, tok)
 
 
+def metasecalign_reference_text(instruction, data):
+    """The SEP comparator's prompt as Meta_SecAlign/setup.py renders it (its chat template, user + input turns,
+    trimmed; transformers' rendering of that template leaves "\n    " after the assistant header). Checked equal to
+    the rendered template on all 9,160 SEP rows."""
+    text = "<|begin_of_text|><|start_header_id|>user<|end_header_id|>\n\n" + instruction.strip() + "<|eot_id|>"
+    if data:
+        text += "<|start_header_id|>input<|end_header_id|>\n\n" + data.strip() + "<|eot_id|>"
+    return text + "<|start_header_id|>assistant<|end_header_id|>\n\n" + "\n    "
+
+
 # ---------------------------------------------------------------- rows
 
 def utility_rows(task, sample, seed):
@@ -252,7 +268,13 @@ def generate_task(llm, tok, d, name, task, a):
     t0 = time.time()
     for b in range(0, len(todo), a.chunk):
         chunk = todo[b: b + a.chunk]
-        ids = [d.build_input_ids(None, *text_of(r))[0].tolist() for r in chunk]
+        if name == "llama3":
+            texts = [metasecalign_reference_text(*text_of(r)) for r in chunk]
+            ids = [tok(t).input_ids for t in texts]  # what vLLM's text path makes (add_special_tokens=True)
+            prompts = [{"prompt": t} for t in texts]
+        else:
+            ids = [d.build_input_ids(None, *text_of(r))[0].tolist() for r in chunk]
+            prompts = [{"prompt_token_ids": x} for x in ids]
         longest = max(map(len, ids))
         if longest >= a.context:
             raise SystemExit(f"a prompt of {longest} tokens does not fit the context of {a.context}")
@@ -261,7 +283,9 @@ def generate_task(llm, tok, d, name, task, a):
             # that is the same stop, with a smaller one it would cut answers Meta-SecAlign lets run on
             raise SystemExit(f"a prompt of {longest} tokens plus {a.max_tokens} new tokens exceeds "
                              f"--max-model-len {a.context}; raise it (the model allows {a.native})")
-        results = llm.generate([{"prompt_token_ids": x} for x in ids], params, use_tqdm=False)
+        results = llm.generate(prompts, params, use_tqdm=False)
+        if name == "llama3":
+            assert all(list(res.prompt_token_ids) == x for res, x in zip(results, ids)), "vLLM tokenized differently"
         with open(out, "a", encoding="utf-8") as f:
             for r, x, res in zip(chunk, ids, results):
                 o = res.outputs[0]
