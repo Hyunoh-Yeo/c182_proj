@@ -277,6 +277,18 @@ def rank(key):
 
 # ---------------------------------------------------------------- generation
 
+def drop_cut_tail(path):
+    """If a job's time limit stopped a write partway through a line, cut that line off (it is generated again)."""
+    data = open(path, "rb").read()
+    if not data or data.endswith(b"\n"):
+        return
+    keep = data[: data.rfind(b"\n") + 1]
+    tmp = path.with_name(path.name + ".tmp")
+    open(tmp, "wb").write(keep)
+    os.replace(tmp, path)
+    print(f"{path}: dropped an unfinished last line ({len(data) - len(keep)} bytes)", flush=True)
+
+
 def generate_task(llm, tok, d, name, task, a):
     from vllm import SamplingParams
 
@@ -308,6 +320,7 @@ def generate_task(llm, tok, d, name, task, a):
         rows = [r for r in rows if r["idx"] < a.alpaca_limit]
     done = {}
     if out.exists():
+        drop_cut_tail(out)
         for line in open(out, encoding="utf-8"):
             r = json.loads(line)
             done[key(r)] = r
@@ -359,9 +372,11 @@ def generate_task(llm, tok, d, name, task, a):
     order = sorted(rows_out, key=lambda k: (k[1], k[0]) if task == "sep_attacks" else k)
     if task == "alpacafarm":  # run_attacks.py's order: attack by attack, samples in order
         order = sorted(rows_out, key=lambda k: (attack_names.index(k[0]), k[1]))
-    with open(out, "w", encoding="utf-8") as f:  # benchmark order, as the laptop scripts leave their files
+    tmp = out.with_name(out.name + ".tmp")  # replaced in one step, so a time limit here cannot cut the file
+    with open(tmp, "w", encoding="utf-8") as f:  # benchmark order, as the laptop scripts leave their files
         for k in order:
             f.write(json.dumps(rows_out[k], ensure_ascii=False) + "\n")
+    os.replace(tmp, out)
     capped = sum(r["capped"] for r in rows_out.values())
     print(f"{out}: {len(rows_out)} rows, {capped} reached {a.max_tokens} new tokens", flush=True)
     if task == "alpacafarm":
