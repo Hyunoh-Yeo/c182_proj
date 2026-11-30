@@ -10,7 +10,11 @@ export PIP_CACHE_DIR="${PIP_CACHE_DIR:-$XDG_CACHE_HOME/pip}"
 export VLLM_CACHE_ROOT="${VLLM_CACHE_ROOT:-$XDG_CACHE_HOME/vllm}"
 export TRITON_CACHE_DIR="${TRITON_CACHE_DIR:-$XDG_CACHE_HOME/triton}"
 export TORCHINDUCTOR_CACHE_DIR="${TORCHINDUCTOR_CACHE_DIR:-$XDG_CACHE_HOME/torchinductor}"
-mkdir -p "$HF_HOME" "$C182_MODELS" "$XDG_CACHE_HOME"
+# flashinfer (vLLM's sampling kernels) builds and locks its JIT cache under $FLASHINFER_WORKSPACE_BASE/.cache, by
+# default the home folder, whose file system does not support flock (OSError: [Errno 524] in the first smoke
+# test). The node's own /tmp does; the kernels are rebuilt once per job, which takes about a minute.
+export FLASHINFER_WORKSPACE_BASE="${FLASHINFER_WORKSPACE_BASE:-${TMPDIR:-/tmp}/$USER-flashinfer}"
+mkdir -p "$HF_HOME" "$C182_MODELS" "$XDG_CACHE_HOME" "$FLASHINFER_WORKSPACE_BASE"
 if [ "${1:-}" != "--no-activate" ]; then
     source "$C182_VENV/bin/activate"
 fi
