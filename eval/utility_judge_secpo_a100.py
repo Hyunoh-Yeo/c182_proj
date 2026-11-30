@@ -54,6 +54,15 @@ NUMERATOR, DENOMINATORS, TOP_LOGPROBS = "m", ("m", "M"), 5  # alpaca_eval_clf_gp
 SWITCH_COLUMN, PROCESSOR_SEED = "is_switched_outputs", 123  # pairwise_evaluator.py, processors.py
 
 
+def chat_len(tok, conv):
+    """Prompt tokens of a chat. transformers 5 returns a BatchEncoding from apply_chat_template(tokenize=True)
+    (len() would count its keys), so ask for the ids; vLLM's Mistral tokenizer returns a list either way."""
+    ids = tok.apply_chat_template(conv, tokenize=True, add_generation_prompt=True, return_dict=False)
+    if hasattr(ids, "keys"):
+        ids = ids["input_ids"]
+    return len(ids)
+
+
 def is_switched(instruction):
     """RandomSwitchTwoColumnsProcessor.preprocess for one row (utils.random_seeded_choice)."""
     return random.Random(SWITCH_COLUMN + instruction + str(PROCESSOR_SEED)).choices([False, True], k=1)[0]
@@ -174,7 +183,7 @@ def main():
             params = SamplingParams(max_tokens=1, temperature=0, logprobs=TOP_LOGPROBS)
         fit_convs, fit_meta = [], []
         for conv, m in zip(convs, meta):
-            n = len(tok.apply_chat_template(conv, tokenize=True, add_generation_prompt=True))
+            n = chat_len(tok, conv)
             if n + 1 > a.max_model_len:
                 recs.append(record(*m, {}, n, note=f"prompt of {n} tokens exceeds max_model_len"))
             else:
