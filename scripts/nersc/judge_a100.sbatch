@@ -19,7 +19,7 @@ source scripts/nersc/env.sh
 nvidia-smi --query-gpu=index,name,memory.total --format=csv
 OUT=outputs/nersc_protocol
 RES=results/secpo_protocol_a100
-DEFS="v3 secpo nodelims v1 v2 undefended defensivetoken v3a100 v2a100"
+DEFS="v3 secpo nodelims v1 v2 undefended defensivetoken v3a100 v2a100 v1a100"
 runs() {  # name=path for every defense with a file in $OUT/$1
     for d in $DEFS; do [ -s "$OUT/$1/$d.jsonl" ] && printf '%s=%s ' "$d" "$OUT/$1/$d.jsonl"; done; true
 }
