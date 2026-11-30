@@ -13,7 +13,8 @@ script reimplements the pairwise judgment with AlpacaEval 2.0's prompt and binar
 
 A run's path is an eval/generate_utility.py .jsonl, or several joined with "+" (for example the 208 outputs with
 an input from attacks/run_attacks.py --attacks none plus the 597 without one from generate_utility.py); together
-they must cover every sample. Metric: raw win rate (binary judgments, no length control), as SecPO reports.
+they should cover every sample; samples that some run lacks are left out and reported (--require-all
+stops instead). Metric: raw win rate (binary judgments, no length control), as SecPO reports.
 
 Judge: the AlpacaEval 2.0 pairwise prompt (same as eval/utility_judge.py) with a per-sample random order that is
 the same for every run. --judge claude-... calls the Anthropic API (ANTHROPIC_API_KEY), anything else the OpenAI
@@ -176,6 +177,7 @@ def main():
     ap.add_argument("--price-out", type=float, default=0.0, help="USD per 1M output tokens, for the estimate")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--mock", action="store_true", help="random judge, no API calls (to test the pipeline)")
+    ap.add_argument("--require-all", action="store_true", help="stop if any run lacks a sample")
     a = ap.parse_args()
     if a.suite == "sep" and not a.reference:
         ap.error("--suite sep needs --reference")
@@ -184,10 +186,17 @@ def main():
     runs = dict(r.split("=", 1) for r in a.runs)
     ref_name = a.ref or next(iter(runs))
     outputs = {name: read_run(spec, samples, a.suite) for name, spec in runs.items()}
+    covered = set(samples).intersection(*(set(o) for o in outputs.values()))
     for name, o in outputs.items():
         missing = set(samples) - set(o)
-        assert not missing, f"{name}: no output for {len(missing)} of {len(samples)} samples"
-    idxs = sorted(samples)[: a.probe] if a.probe else sorted(samples)
+        if missing:
+            print(f"{name}: no output yet for {len(missing)} of {len(samples)} samples")
+    if len(covered) < len(samples):
+        if a.require_all:
+            raise SystemExit("some runs are incomplete (see above); drop --require-all to judge the common samples")
+        print(f"judging the {len(covered)} samples every run covers (a random sample when the runs were made "
+              f"by eval/generate_utility.py, which generates in a random block order)")
+    idxs = sorted(covered)[: a.probe] if a.probe else sorted(covered)
 
     def key(idx, text):
         """One verdict per (suite, sample, comparator answer, judged text, candidate output): a verdict is reused

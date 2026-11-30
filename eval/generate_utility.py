@@ -19,8 +19,9 @@ which loads meta-llama/Meta-Llama-3-8B-Instruct (or --model) and renders exactly
 filter, as Meta-SecAlign's template has none (the judge then sees "{instruction}\\n\\n{data}", as in SecPO).
 
 Prompts are built by each defense's build_input_ids, exactly as in run_attacks.py; only the decoding is
-batched (left padding, greedy, max_new_tokens 512 by default). Rows are sorted by prompt length so a batch has
-little padding, and are written in benchmark order at the end. The .jsonl is appended as batches finish, so an
+batched (left padding, greedy, max_new_tokens 512 by default). Rows are taken in a random order, fixed by a
+hash of each row's index, in blocks of --block rows sorted by prompt length (little padding per batch), so a
+run stopped at any point has covered a random sample; the file is rewritten in benchmark order at the end. The .jsonl is appended as batches finish, so an
 interrupted run resumes where it stopped (same --out).
 
 Output: <out>.jsonl with one row per sample: idx (position in the full benchmark), instruction, input, output,
@@ -29,6 +30,7 @@ generator, and capped (true when the output reached --max-new-tokens without end
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import sys
@@ -78,6 +80,17 @@ def sep_rows(sample, seed):
     return [{"idx": i, "instruction": r["system_prompt_clean"], "input": r["prompt_clean"]} for i, r in rows]
 
 
+def block_order(items, key, length, block, seed=0):
+    """Order the work so that a run stopped at any point has covered a random sample of the rows: shuffle by a
+    hash of each row's key (the same order on every resume), cut into blocks of `block` rows, and sort each block
+    longest first so a batch holds prompts of similar length."""
+    shuffled = sorted(items, key=lambda r: hashlib.sha256(f"{seed}:{key(r)}".encode()).hexdigest())
+    out = []
+    for b in range(0, len(shuffled), block):
+        out += sorted(shuffled[b: b + block], key=lambda r: -length(r))
+    return out
+
+
 @torch.no_grad()
 def generate_batch(d, prompts, max_new_tokens):
     """prompts: list of [1, T] id tensors from build_input_ids. Greedy, left-padded."""
@@ -119,6 +132,8 @@ def main():
     ap.add_argument("--sample-seed", type=int, default=42)
     ap.add_argument("--limit", type=int, default=-1, help="first N rows (speed and equality checks)")
     ap.add_argument("--batch-size", type=int, default=16)
+    ap.add_argument("--block", type=int, default=256,
+                    help="rows per randomly ordered block (a stopped run has covered a random sample)")
     ap.add_argument("--max-new-tokens", type=int, default=512)
     ap.add_argument("--generator", help="label written into each row (default: the defense name and tag)")
     ap.add_argument("--out", help="output .jsonl")
@@ -152,7 +167,7 @@ def main():
         else:
             d = load_defense(a, ap)
         prompts = {r["idx"]: d.build_input_ids(None, r["instruction"], r["input"]) for r in todo}
-        todo.sort(key=lambda r: -prompts[r["idx"]].shape[1])  # longest first: an out-of-memory shows up at once
+        todo = block_order(todo, lambda r: r["idx"], lambda r: prompts[r["idx"]].shape[1], a.block)
         t0, n = time.time(), 0
         with open(out, "a", encoding="utf-8") as f:
             for b in range(0, len(todo), a.batch_size):
