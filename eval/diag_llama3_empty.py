@@ -65,7 +65,7 @@ def main():
             assert ids == tok(text).input_ids, "as_run is not the text path's tokenization"
         return ids
 
-    llm = LLM(model=a.model, tokenizer=a.model, dtype="bfloat16", max_model_len=16384, seed=0)
+    llm = LLM(model=a.model, tokenizer=a.model, dtype="bfloat16", seed=0)  # the model's own context (8,192), as `run llama3`
     params = SamplingParams(temperature=0, max_tokens=a.max_tokens, stop=tok.eos_token)
     variants = ("as_run", "one_bos", "no_suffix", "stock")
     for name, ids_list in (("empty in llama3.jsonl", empty), ("control (non-empty)", control)):
