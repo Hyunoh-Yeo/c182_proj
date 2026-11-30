@@ -33,4 +33,5 @@ gpu 1 secpo v1
 gpu 2 nodelims v2
 gpu 3 llama3 defensivetoken
 wait
-grep -h "failed on GPU\|reached .* new tokens" outputs/nersc_logs/gpu*_"${SLURM_JOB_ID}".log
+# report failures and token-cap counts; grep finds nothing when there is nothing to report, which is not a failure
+grep -h "failed on GPU\|reached .* new tokens" outputs/nersc_logs/gpu*_"${SLURM_JOB_ID}".log || true
