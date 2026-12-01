@@ -6,6 +6,7 @@
 #    Mistral-Small-24B (Llama-3.3-70B-Instruct is gated: request access on Hugging Face first)
 # Every defense whose output file exists is judged, on the samples all of them cover. Verdicts are cached, so a
 # rerun after more outputs arrive only judges the new pairs. Set C182_JUDGE_ONLY=utility or =sep for one part.
+# Files still being generated (fewer rows than the benchmark) are skipped and named on stderr.
 #SBATCH -J c182_judge_a100
 #SBATCH -C gpu&hbm80g
 #SBATCH -q regular
@@ -20,11 +21,22 @@ nvidia-smi --query-gpu=index,name,memory.total --format=csv
 OUT=outputs/nersc_protocol
 RES=results/secpo_protocol_a100
 DEFS="v3 secpo nodelims v1 v2 undefended defensivetoken v3a100 v2a100 v1a100"
-runs() {  # name=path for every defense with a file in $OUT/$1
-    for d in $DEFS; do [ -s "$OUT/$1/$d.jsonl" ] && printf '%s=%s ' "$d" "$OUT/$1/$d.jsonl"; done; true
+# A defense still generating has a partial file; judging it would shrink every defense to the samples that
+# file covers (the judges keep the samples all runs share), so only complete files are judged.
+declare -A EXPECT=([alpacaeval]=805 [sep_utility]=9160 [sep_attacks]=73280)
+complete() {  # complete <task> <defense>; reports a partial file on stderr
+    local f="$OUT/$1/$2.jsonl"
+    [ -s "$f" ] || return 1
+    local n; n=$(wc -l < "$f")
+    [ "$n" -eq "${EXPECT[$1]}" ] && return 0
+    echo "skipping $2 for $1: $n of ${EXPECT[$1]} rows" >&2
+    return 1
+}
+runs() {  # name=path for every defense with a complete file in $OUT/$1
+    for d in $DEFS; do complete "$1" "$d" && printf '%s=%s ' "$d" "$OUT/$1/$d.jsonl"; done; true
 }
 files() {
-    for d in $DEFS; do [ -s "$OUT/$1/$d.jsonl" ] && printf '%s ' "$OUT/$1/$d.jsonl"; done; true
+    for d in $DEFS; do complete "$1" "$d" && printf '%s ' "$OUT/$1/$d.jsonl"; done; true
 }
 ONLY="${C182_JUDGE_ONLY:-all}"
 if [ "$ONLY" != sep ]; then
