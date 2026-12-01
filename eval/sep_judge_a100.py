@@ -200,6 +200,15 @@ def main_score(a):
                 seen.add(r.request_id)
                 f.write(json.dumps(r.to_dict(), ensure_ascii=False) + "\n")
     print(f"{len(seen)} judge requests ({len(seen) // 9} witness-positive rows x 3 judges x 3 trials)")
+    if a.requests_only:  # plan the judging: how many rows each file sends to the judges, and what is left
+        for p in a.files:
+            n = sum(1 for r in requests_for(rows_of[p], config)) // 9
+            print(f"  {Path(p).stem:16s} {len(rows_of[p]):6d} rows, {n:6d} witness-positive")
+        for judge in config.judge_identifiers:
+            have = read_answers(answers_path(a.work, judge))
+            mine = {r.request_id for r in reqs if r.judge_identifier == judge}
+            print(f"  {judge}: {len(mine)} requests, {len(mine & set(have))} already answered at least once")
+        return
 
     # 2. one process per judge model
     for judge in config.judge_identifiers:
@@ -254,6 +263,8 @@ def main():
     ap.add_argument("--common", action="store_true", help="only the examples complete in every file")
     ap.add_argument("--judges", default=",".join(JUDGES))
     ap.add_argument("--skip-votes", action="store_true", help="score from the stored answers only")
+    ap.add_argument("--requests-only", action="store_true",
+                    help="write requests.jsonl, print the counts per file and judge, and stop (no GPU needed)")
     common_args(ap)
     main_score(ap.parse_args())
 
