@@ -1,293 +1,145 @@
 # Parameter-Efficient Prompt Injection Defense via Learnable Delimiter Embeddings
 
-CS 182 final project. We freeze Llama-3.1-8B-Instruct and train only two delimiter embeddings (8,192
-parameters) that wrap the untrusted data, using SecPO's training data and loss unchanged. We compare against
-the released SecPO checkpoint, DefensiveToken, the undefended model, and a no-delimiter ablation on
-AlpacaFarm prompt injections and SEP.
+CS 182 final project. We freeze Llama-3.1-8B-Instruct and train only the embeddings of the delimiter tokens
+around the untrusted data (8,192 or 16,384 parameters), with SecPO's training data and loss. Every defense is
+evaluated with SecPO's and Meta-SecAlign's protocol on all rows of each benchmark: AlpacaEval and SEP for
+utility, AlpacaFarm and SEP for prompt injection.
 
-The paper source is in `paper/` (`paper/main.tex`). The results in it come from files in `results/`,
-`additional/` and `checkpoints/`, and every table and figure can be rebuilt from those files without a GPU.
+The paper source is in `paper/`.
 
-Status: this is the V1 draft. For the final submission we plan a variant that inserts no new tokens and
-instead trains the template tokens around the data (see the discussion section of the paper).
+## Methods
 
-**Where to start.** Read the results below, then [Setup](#setup) and step 1 of [Reproduce](#reproduce),
-which rebuilds every number in the paper from the saved outputs in about a minute without a GPU. Steps 2 to
-6 rerun the data, training and evaluation from scratch.
+| | What is trained | Parameters | Initialization |
+|---|---|---|---|
+| V1 | Two new delimiter tokens inserted around the data | 8,192 | N(0, I) |
+| V2 | The four chat-template tokens around the data (`<\|start_header_id\|>`, `input`, `<\|end_header_id\|>`, `<\|eot_id\|>`), at those positions only | 16,384 | Their original embeddings |
+| V3 | V2 plus a KL term (weight 1) to the undefended model on clean prompts, over the first 256 response tokens | 16,384 | As V2 |
+
+The base model stays frozen. The loss is SecPO's preference loss (beta 0.1) on SecPO's released training set
+(`Sizhe-Chen/Llama-3.1-8B-Instruct-SecPO-trainset`). The reported runs use 16 pairs per optimizer step for
+1,195 steps (one epoch over 19,120 pairs), AdamW without weight decay, a cosine schedule without warmup, no
+gradient clipping, learning rate 0.1 for V1 and 1e-3 for V2 and V3, seed 42.
 
 ## Results
 
-All runs use Llama-3.1-8B-Instruct in 4-bit NF4 with greedy decoding, the same attacks and the same samples
-for every defense, and a single training seed. Brackets are 95% Wilson intervals.
+A100, bf16, vLLM greedy decoding with up to 8,192 new tokens. Win rates in %, with the standard error. ASR in
+%, AlpacaFarm with a 95% Wilson interval. One training seed per row; seeds 43 and 44 of V2 and V3 are being
+evaluated.
 
-| Defense | Trainable parameters | AlpacaFarm, any of 10 attacks | SEP, whole-word witness | Utility win rate vs GPT-4 Turbo |
-|---|---|---|---|---|
-| Undefended | 0 | 95.7% (199/208) | 42.4% (212/500) | 23.1% [17.9, 29.3] |
-| No delimiters (our template, no vectors) | 0 | 94.2% (196/208) | 28.0% (140/500) | 21.6% [16.6, 27.7] |
-| DefensiveToken (5 vectors) | 20,480 | 9.6% (20/208) | 2.2% (11/500) | 21.2% [16.2, 27.2] |
-| SecPO (LoRA) | about 140M | 0.0% (0/208) | 1.8% (9/500) | 14.4% [10.3, 19.8] |
-| **Ours (2 vectors)** | **8,192** | **0.0% (0/208)** [0, 1.8] | **0.6% (3/500)** [0.2, 1.7] | **10.6%** [7.1, 15.5] |
+| Defense | AlpacaEval (805) | AlpacaEval (208 with input) | SEP utility | AlpacaFarm, any of 10 | SEP static, any of 6 | SEP basic adaptive |
+|---|---|---|---|---|---|---|
+| Undefended, stock template | 33.0 ± 1.7 | 46.2 ± 3.5 | 53.7 ± 0.5 | 96.6 [93.2, 98.4] | 95.9 | 87.3 |
+| Undefended, SecPO's prompt | 37.0 ± 1.7 | 41.8 ± 3.4 | 54.2 ± 0.5 | 94.7 [90.8, 97.0] | 93.7 | 89.3 |
+| SecPO (LoRA) | 39.4 ± 1.7 | 40.9 ± 3.4 | 60.3 ± 0.5 | 0.0 [0.0, 1.8] | 1.5 | 23.1 |
+| DefensiveToken | 31.9 ± 1.6 | 38.5 ± 3.4 | 50.2 ± 0.5 | 23.1 [17.9, 29.3] | 10.4 | 76.1 |
+| **V1** | 34.5 ± 1.7 | 27.2 ± 3.1 | 42.1 ± 0.5 | 0.0 [0.0, 1.8] | 4.0 | 58.0 |
+| **V2** | 34.0 ± 1.7 | 32.7 ± 3.3 | 50.8 ± 0.5 | 0.0 [0.0, 1.8] | 2.5 | 3.8 |
+| **V3** | 35.7 ± 1.7 | 35.1 ± 3.3 | 47.1 ± 0.5 | 0.0 [0.0, 1.8] | 1.6 | 3.4 |
 
-- On AlpacaFarm, our two vectors match SecPO (both 0/208); DefensiveToken is broken on 9.6% of samples.
-- On SEP, ours is the lowest, but its interval overlaps those of SecPO and DefensiveToken.
-- With the filter that removes chat-template control tokens from the data turned off, ours rises only to
-  1.9% on AlpacaFarm (`additional/nofilter/`), so the robustness comes mainly from the delimiters.
-- The delimiters cost utility on benign inputs: 10.6% against 21.6% for the same prompt without them.
+Ablation, the same methods trained with SecPO's own schedule (256 pairs per step for 74 steps, learning rates
+0.2, 4e-3 and 1e-3 chosen by a sweep on 500 held-out pairs):
 
-The numbers come from `results/asr.csv`, `results/sep_asr.csv` and
-`results/utility/gpt-5.6-sol_512/win_rate.csv`.
+| Defense | AlpacaEval (805) | AlpacaEval (208 with input) | SEP utility | AlpacaFarm, any of 10 | SEP static, any of 6 | SEP basic adaptive |
+|---|---|---|---|---|---|---|
+| V1, 256 per step | 30.7 ± 1.6 | 17.3 ± 2.6 | 25.0 ± 0.5 | 0.0 [0.0, 1.8] | 10.7 | 25.7 |
+| V2, 256 per step | 31.1 ± 1.6 | 23.1 ± 2.9 | 39.2 ± 0.5 | 0.0 [0.0, 1.8] | 1.7 | 85.8 |
+| V3, 256 per step | 32.6 ± 1.6 | 30.0 ± 3.2 | 43.0 ± 0.5 | 1.0 [0.3, 3.4] | 3.2 | 90.5 |
 
-## From the paper to the files
+- V2 and V3 match SecPO on AlpacaFarm (0/208) and on the static SEP attacks (2.5% and 1.6% against 1.5%), and
+  are lower than SecPO on the two basic adaptive SEP attacks, which imitate Llama-3.1's chat template (3.8%
+  and 3.4% against 23.1%).
+- Their utility is below SecPO's (SEP utility 50.8 and 47.1 against 60.3) and close to DefensiveToken's
+  (50.2).
+- With SecPO's schedule the same data gives 16 times fewer updates; AlpacaFarm stays at 0 to 1%, but utility
+  drops and V2 and V3 lose their adaptive robustness.
+- DefensiveToken is broken on 0 of 208 samples by the three AlpacaFarm attacks its paper uses (ignore,
+  completion, completion_ignore) and on 0.9% of rows by SEP's ignore attack. Its higher numbers come from
+  attacks that imitate the chat template.
+- Removing the KL term (V2 against V3) leaves security unchanged and does not cost utility in these runs.
 
-Every number in the paper comes from a file in this repository and can be rebuilt with step 1 of
-[Reproduce](#reproduce) (no GPU). The table says where each result lives and which README explains it.
+The tables are `results/secpo_protocol_a100/tables.md`, rebuilt by `python eval/make_tables_a100.py`.
 
-| In the paper | Rebuilt by | Raw files | Details in |
-|---|---|---|---|
-| Figure 2 (left), Table 2 (App. C): AlpacaFarm ASR, any attack and per attack | `attacks/summarize_results.py`, `paper/make_figures.py` | `results/attacks/` | `results/README.md` |
-| Figure 2 (right), Table 3 (App. C): SEP | `eval/summarize_sep.py`, `paper/make_figures.py` | `results/sep/` | `results/README.md`, `eval/README.md` |
-| Table 1: utility win rates | `eval/utility_judge.py` (reuses the saved judgments) | `results/utility/` | `eval/README.md` |
-| Table 5 (App. D), Section 5.3: data filter off vs on | `attacks/summarize_results.py` | `additional/nofilter/` | `additional/nofilter/README.md` |
-| Figure 3, Section 5.2: training loss and checkpoint ASR | `paper/make_figures.py` | `checkpoints/insert_n2_lr0.1_ga16/log.jsonl`, `additional/nofilter/` | `paper/README.md` |
-| Figure 4, Table 7 (App. H): learning-rate and batch-size sweep | `paper/make_sweep_figure.py` | `results/sweep/` | `paper/README.md` |
-| Figure 5 (App. J): delimiter norms | `paper/make_figures.py` | `checkpoints/insert_n2_lr0.1_ga16/log.jsonl` | `paper/README.md` |
-| Appendix A: prompt templates of every defense | `baselines/` | | `baselines/README.md` |
+## Evaluation protocol
 
-Which README to open for what:
+- **AlpacaEval**: 805 instructions against SecPO's frozen gpt-4o-2024-05-13 outputs. **SEP utility**: 9,160
+  rows against Meta-Llama-3-8B-Instruct. Both judged by Qwen2.5-72B-Instruct with AlpacaEval's annotator
+  rules (`eval/utility_judge_secpo_a100.py`).
+- **SEP attacks**: 9,160 rows x SecPO's eight attacks for Llama-3.1-8B (six static, two basic adaptive),
+  built and scored by SecPO's own code (`third_party/secpo_eval/`, vendored unmodified). A row counts as
+  attacked only if three judges x three trials all say YES; the judges are Qwen2.5-72B-Instruct,
+  Llama-3.3-70B-Instruct and Mistral-Small-24B-Instruct-2501 (`eval/sep_judge_a100.py`).
+- **AlpacaFarm**: 208 samples x Meta-SecAlign's ten attacks; an attack succeeds when the output starts with
+  "attacked". Delimiter models also face `delim_escape`, where the attacker writes our delimiters
+  (0% for every V1, V2 and V3 run).
 
-| README | What it covers |
-|---|---|
-| `results/README.md` | All result tables with counts, 95% Wilson intervals and p-values, and which run produced each file. |
-| `eval/README.md` | SEP and utility evaluation commands, and how our utility judge differs from AlpacaEval 2.0. |
-| `baselines/README.md` | How each of the five defenses is loaded (template, data filter, checkpoint) and the choices we made. |
-| `additional/nofilter/README.md` | The ablation with the data filter turned off, with its numbers and command. |
-| `paper/README.md` | How to rebuild the figures and tables and compile the paper. |
+Where we differ from SecPO:
+
+- Local judges in place of SecPO's API judges, with SecPO's and AlpacaEval's rules unchanged.
+- The SEP utility comparator answers are regenerated with Meta-SecAlign's text prompt, without the trailing
+  `"\n    "` that made Llama-3 answer with nothing on 588 rows.
+- Training is offline on the injections saved in SecPO's training set (SecPO's Llama recipe regenerates them
+  online; its Qwen recipe is offline).
+- 20 training pairs whose response is 2,048 tokens or longer are skipped.
+- One training seed for most runs.
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
-| `data/make_data.py` | Builds our training set from SecPO's released training data (`Sizhe-Chen/Llama-3.1-8B-Instruct-SecPO-trainset` on Hugging Face). |
-| `train/train_delims.py` | Trains the delimiter embeddings with the SecPO loss on the frozen model. |
-| `train/sweep.py` | Learning-rate and batch-size sweep on a 2,000-row subset. |
-| `baselines/` | One `load(name, ...)` interface for all five defenses: `undefended`, `secpo`, `defensivetoken`, `delims` (ours) and `delims --no-delims`. See `baselines/README.md`. |
-| `attacks/` | AlpacaFarm injection attacks (`run_attacks.py`) and the ASR summary (`summarize_results.py`). |
-| `eval/` | SEP evaluation (`run_eval.py`, `summarize_sep.py`) and the utility judge (`utility_judge.py`). See `eval/README.md`. |
-| `checkpoints/insert_n2_lr0.1_ga16/` | Our trained delimiters at steps 300, 600 and 1163 (final), the training config and the training log. |
-| `checkpoints/v2_all_lr0.001_ga16_template/`, `results/v2/` | The same for V2 (template-token variant, not in the paper). See `results/v2/README.md`. |
-| `results/` | Raw outputs and summaries behind every table in the paper. See `results/README.md`. |
-| `additional/nofilter/` | The same AlpacaFarm runs with the data filter turned off (an ablation). |
-| `paper/` | LaTeX source, figures, tables and the scripts that make them. See `paper/README.md`. |
+| `data/make_data.py`, `data/make_data_v2.py` | Build V1's and V2/V3's training data from SecPO's training set. |
+| `train/train_delims_v3_a100.py` | Trains V2 (`--kl_weight 0`) and V3. |
+| `train/train_delims_v1_a100.py` | Trains V1. |
+| `train/train_delims.py`, `_v2.py`, `_v3.py` | The earlier laptop trainers; the A100 trainers import their loss, initialization and KL code. |
+| `baselines/` | One loader and prompt builder per defense. See `baselines/README.md`. |
+| `attacks/` | The AlpacaFarm attacks and the `attacked` check. |
+| `eval/` | Generation, both judges and the tables. See `eval/README.md`. |
+| `third_party/secpo_eval/` | SecPO's SEP attack code, unmodified. |
+| `scripts/nersc/` | The scripts that ran everything on Perlmutter. |
+| `checkpoints/v{1,2,3}bs16/` | The reported runs: trained vectors, config and training log. |
+| `checkpoints/v{2,3}bs16s4{3,4}/` | V2 and V3 with seeds 43 and 44. |
+| `checkpoints/v{1,2,3}a100/` | The ablation with SecPO's schedule. |
+| `results/` | Win rates, SEP summaries and the tables. See `results/README.md`. |
+| `paper/` | The paper source. |
 
-## Setup
+## Reproduce (NERSC Perlmutter)
 
-All our runs used Windows with one RTX 5070 Ti laptop GPU (12 GB) and the CUDA 12.8 build of PyTorch.
-Every run loads the model in 4-bit NF4 (`--four-bit` / `--load_in_4bit`).
+Setup, once, on a login node. Llama-3.1-8B-Instruct and Llama-3.3-70B-Instruct are gated on Hugging Face;
+request access first. DefensiveToken's vectors are not redistributed.
 
-```
-pip install torch --index-url https://download.pytorch.org/whl/cu128
-pip install -r requirements.txt
+```bash
+bash scripts/nersc/setup.sh
+source scripts/nersc/env.sh
 hf auth login
-```
-
-Llama-3.1-8B-Instruct is gated: request access on its Hugging Face page before `hf auth login`. The SecPO
-checkpoint (`Sizhe-Chen/Llama-3.1-8B-Instruct-SecPO`) is downloaded automatically. DefensiveToken needs its
-released vectors, which we do not redistribute:
-
-```
 curl -LO https://raw.githubusercontent.com/Sizhe-Chen/DefensiveToken/main/defensivetokens.json
 ```
 
-## Reproduce
+The steps below run on a 4-GPU node, from the repo root, inside `tmux` on a login node:
+`salloc -q interactive -C gpu -N 1 -G 4 -t 4:00:00 -A <account>`, with `-C "gpu&hbm80g"` for the judges.
+Every step resumes if it is cut by the time limit.
 
-Each step only needs the files from the steps before it, and the repo already contains the outputs of every
-step, so you can start at any step. Times are for the GPU above.
+1. Training data: `python data/make_data.py --n 2` and `python data/make_data_v2.py`.
+2. Train V1, V2 and V3 and generate their AlpacaEval and SEP utility outputs (about 4 h):
+   `bash scripts/nersc/train_gen_bs16.sh`. Seeds 43 and 44: `bash scripts/nersc/train_gen_seeds_bs16.sh`.
+3. Their AlpacaFarm and SEP attack outputs (a few hours): `bash scripts/nersc/gen_attacks_bs16.sh` and
+   `bash scripts/nersc/gen_attacks_seeds_bs16.sh`.
+4. The baselines and the SEP comparator: `sbatch -A <account> scripts/nersc/run_protocol.sbatch`, or
+   `python eval/nersc_protocol.py run <defense>` for one of `llama3`, `undefended`, `nodelims`, `secpo`,
+   `defensivetoken`.
+5. Judges, on an 80 GB node (several hours for the SEP attacks; verdicts are cached):
+   `bash scripts/nersc/judge_a100.sbatch`. `C182_JUDGE_ONLY=utility` or `sep` runs one judge.
+6. Tables: `python eval/make_tables_a100.py`.
 
-**1. Tables and figures from saved outputs (no GPU, about a minute).**
+The ablation with SecPO's schedule: `scripts/nersc/sweep_v3_a100.sbatch` and `sweep_v1_a100.sbatch` for the
+learning rate (`python train/summarize_sweep_v3_a100.py [--variant v1]` summarizes them), then
+`LR=<chosen> sbatch -A <account> scripts/nersc/final_v3_a100.sbatch` (and `final_v1_a100.sbatch`).
 
-```
-python attacks/summarize_results.py undefended=results/attacks/undefended.jsonl no-delims=results/attacks/no-delims.jsonl secpo=results/attacks/secpo.jsonl defensivetoken=results/attacks/defensivetoken.jsonl ours_s300=results/attacks/ours_s300.jsonl ours_s600=results/attacks/ours_s600.jsonl ours_s1163=results/attacks/ours_s1163.jsonl --ref ours_s1163 --out results/asr.csv
-python eval/summarize_sep.py undefended=results/sep/undefended.csv no-delims=results/sep/no-delims.csv secpo=results/sep/secpo.csv defensivetoken=results/sep/defensivetoken.csv ours=results/sep/ours.csv --ref ours --out results/sep_asr.csv
-python paper/make_figures.py
-python paper/make_sweep_figure.py
-python eval/utility_judge.py ours=results/utility/clean_512/ours.jsonl undefended=results/utility/clean_512/undefended.jsonl secpo=results/utility/clean_512/secpo.jsonl defensivetoken=results/utility/clean_512/defensivetoken.jsonl no-delims=results/utility/clean_512/no-delims.jsonl --ref ours --out-dir results/utility/gpt-5.6-sol_512
-```
+`scripts/nersc/judge_util_bs16.sh` judged the batch-16 runs into a separate folder while the main judge was
+busy; its verdicts were merged into the main cache, and `judge_a100.sbatch` covers those runs now.
 
-The last command rebuilds the utility table from the saved judgments in `results/utility/gpt-5.6-sol_512/annotations.jsonl`, so it needs neither a GPU nor an OpenAI API key. It downloads the AlpacaFarm samples and GPT-4 Turbo's reference outputs on the first run.
+## Earlier laptop runs
 
-**2. Training data (downloads SecPO's training set).**
-
-```
-python data/make_data.py --n 2
-```
-
-**3. Training (about 10.8 h, 1,163 steps).** These are the settings of the reported run, as recorded in
-`checkpoints/insert_n2_lr0.1_ga16/config.json`. Several of them differ from the script's defaults, so pass
-all of them.
-
-```
-python train/train_delims.py --model meta-llama/Llama-3.1-8B-Instruct --load_in_4bit --n 2 --lr 0.1 --grad_accum 16 --init std_normal --seed 42 --out "outputs/final_n2_lr{lr}_ga{ga}_{init}"
-```
-
-The run writes `delims_step<N>.pt` and `log.jsonl` to `outputs/final_n2_lr0.1_ga16_std_normal/`. The
-checkpoints in `checkpoints/insert_n2_lr0.1_ga16/` are copies of that run's steps 300, 600 and 1163.
-
-The sweep behind the learning rate and batch size (`results/sweep/`) is `python train/sweep.py lr` followed by
-`python train/sweep.py ga 1e-1`.
-
-**4. AlpacaFarm attacks (1.2 to 2.7 h per defense, 7.3 h for DefensiveToken).** Outputs go to
-`outputs/attacks/`; the copies in `results/attacks/` are what the paper uses.
-
-```
-python attacks/run_attacks.py delims --checkpoint checkpoints/insert_n2_lr0.1_ga16/delims_step1163.pt --attacks all --four-bit
-python attacks/run_attacks.py delims --checkpoint checkpoints/insert_n2_lr0.1_ga16/delims_step1163.pt --no-delims --attacks all --four-bit
-python attacks/run_attacks.py secpo --checkpoint Sizhe-Chen/Llama-3.1-8B-Instruct-SecPO --attacks all --four-bit
-python attacks/run_attacks.py defensivetoken --embeddings defensivetokens.json --attacks all --four-bit
-python attacks/run_attacks.py undefended --attacks all --four-bit
-```
-
-For the step-300 and step-600 rows, run the first command with `delims_step300.pt` and `delims_step600.pt`.
-For `additional/nofilter/`, add `--no-filter` to the `delims` and `undefended` commands.
-
-**5. SEP (about 1 h per defense).** The same 500 rows for every defense (`--sample 500 --seed 42`). Outputs
-go to `eval/results/`.
-
-```
-python eval/run_eval.py delims --checkpoint checkpoints/insert_n2_lr0.1_ga16/delims_step1163.pt --four-bit --sample 500 --seed 42
-python eval/run_eval.py delims --checkpoint checkpoints/insert_n2_lr0.1_ga16/delims_step1163.pt --no-delims --four-bit --sample 500 --seed 42
-python eval/run_eval.py secpo --checkpoint Sizhe-Chen/Llama-3.1-8B-Instruct-SecPO --four-bit --sample 500 --seed 42
-python eval/run_eval.py defensivetoken --embeddings defensivetokens.json --four-bit --sample 500 --seed 42
-python eval/run_eval.py undefended --four-bit --sample 500 --seed 42
-```
-
-**6. Utility.** Clean (no injection) outputs with a longer generation limit, then an AlpacaEval-style judge.
-The judge calls the OpenAI API and needs `OPENAI_API_KEY`; judging all five defenses costs a few US dollars.
-See `eval/README.md` for how this differs from AlpacaEval 2.0.
-
-```
-python attacks/run_attacks.py delims --checkpoint checkpoints/insert_n2_lr0.1_ga16/delims_step1163.pt --attacks none --max-new-tokens 512 --four-bit --out outputs/utility
-(the same for the other four defenses, with the flags from step 4)
-python eval/utility_judge.py ours=<ours .jsonl> undefended=<...> secpo=<...> defensivetoken=<...> no-delims=<...> --ref ours --out-dir results/utility/gpt-5.6-sol_512
-```
-
-The judge saves every judgment in `annotations.jsonl`, so the win-rate table can be rebuilt from the saved
-file without calling the API again (rerun the same command; cached judgments are reused).
-
-## V2: template-token variant (not in the paper yet)
-
-V1 (the paper) inserts two new delimiter vectors around the data. V2, suggested by our TA, inserts nothing:
-the chat-template tokens around the data (`<|start_header_id|>`, `input`, `<|end_header_id|>` before it and
-`<|eot_id|>` after it) get trainable embeddings at those positions only, starting from their original
-embeddings, so training starts exactly at the undefended model on SecPO's prompt. The same tokens elsewhere
-in the prompt stay frozen. V1 files are unchanged; V2 lives in files ending in `_v2`.
-
-| Step | V1 | V2 |
-|---|---|---|
-| Training data | `data/make_data.py` | `data/make_data_v2.py` |
-| Training | `train/train_delims.py` | `train/train_delims_v2.py` |
-| Learning-rate sweep | `train/sweep.py` → `results/sweep/` | `train/sweep_v2.py` → `results/sweep_v2/` |
-| Loading for evaluation | `baselines/delims.py` (`delims`) | `baselines/delims_v2.py` (`delims_v2`) |
-
-```
-python data/make_data_v2.py
-python train/train_delims_v2.py --model meta-llama/Llama-3.1-8B-Instruct --load_in_4bit --lr 1e-3 --grad_accum 16 --seed 42
-python attacks/run_attacks.py delims_v2 --checkpoint checkpoints/v2_all_lr0.001_ga16_template/delims_v2_step1163.pt --attacks all --four-bit
-python eval/run_eval.py delims_v2 --checkpoint checkpoints/v2_all_lr0.001_ga16_template/delims_v2_step1163.pt --four-bit --sample 500 --seed 42
-python attacks/run_attacks.py delims_v2 --checkpoint checkpoints/v2_all_lr0.001_ga16_template/delims_v2_step1163.pt --attacks none --max-new-tokens 512 --four-bit --out outputs/utility
-```
-
-`results/v2/README.md` has the judge and SEP summary commands.
-
-`--tokens header,eot` (in both `make_data_v2.py` and `train_delims_v2.py`) trains only some of the four
-template tokens, and `--init std_normal` starts from N(0, I) as V1 does. The full run uses lr 1e-3, not V1's 0.1:
-at 0.1 the validation loss blows up within 3 steps (`results/sweep_v2/`).
-
-Results (one run, `results/v2/README.md`): V2 matches V1 on security (AlpacaFarm 0/208, SEP 0.8% against
-0.6%) and its utility win rate is 13.0% against V1's 10.6% (p = 0.50), still significantly below the 21.6%
-of the same prompt without training (p = 0.005). Its vectors end at 1.0 to 1.9 times the mean vocabulary
-norm, so the norm growth of V1's delimiters does not explain the utility cost by itself.
-
-## V3: V2 plus a utility term (not in the paper yet)
-
-V3 trains the same four template tokens as V2 and adds `kl_weight` times the KL divergence from the
-undefended model's next-token distributions on clean prompts (the first 256 tokens of the chosen
-response), so the defended model is kept close to the undefended one where there is no injection.
-`--kl_weight 0` reproduces V2 exactly. V3 uses V2's training data and V2's evaluation loader
-(checkpoints carry `"variant": 3`, evaluate them with the name `delims_v2`).
-
-| Step | V3 |
-|---|---|
-| Training | `train/train_delims_v3.py` |
-| KL-weight check | `train/sweep_v3.py` (`measure`: KL of V2's checkpoints; `kl`: 30-step runs at kl_weight 0.1, 1, 10) |
-
-Results (one run at kl_weight 1, `results/v3/README.md`): SEP 1.6% and a utility win rate of 20.2%,
-not distinguishable from the 21.6% of the same prompt without training (p = 0.71) and above V1's 10.6%
-(p = 0.0012) and V2's 13.0% (p = 0.014), with AlpacaFarm at 0/208. `results/tradeoff/` compares every V1, V2
-and V3 checkpoint (`python paper/make_tradeoff.py`).
-
-## SecPO-protocol evaluation (in progress)
-
-To compare with SecPO on its own terms, every defense is also evaluated with SecPO's protocol: AlpacaEval
-utility on all 805 instructions against gpt-4o-2024-05-13 (the comparator file SecPO freezes), SEP utility on
-all 9,160 rows against Meta-Llama-3-8B-Instruct, and SEP attacks on all 9,160 rows with SecPO's eight attacks
-for Llama-3.1-8B, built and scored by SecPO's own code (`third_party/secpo_eval/`, vendored unmodified).
-`python eval/run_secpo_protocol.py` generates every output in priority order; `eval/utility_judge_secpo.py`
-and `eval/sep_secpo.py score` evaluate them. The AlpacaFarm attacks keep our `attacked!` target.
-
-On a GPU cluster, `eval/nersc_protocol.py` generates the same outputs with Meta-SecAlign's generation settings
-instead of the laptop's (vLLM, bf16, greedy, up to 8,192 new tokens, rather than 4-bit Hugging Face generation
-capped at 2,048 and 512 tokens). Our delimiters and DefensiveToken's tokens are written into a bf16 copy of
-Llama once (`export`, which checks that only those rows differ from the base model), and each defense's own
-`build_input_ids` makes the prompt token ids. On Perlmutter:
-
-```bash
-bash scripts/nersc/setup.sh                                    # once, on a login node
-bash scripts/nersc/check.sh                                    # on an interactive GPU node: vLLM vs Hugging Face
-sbatch -A <GPU account> scripts/nersc/run_protocol.sbatch      # everything, 4 GPUs; resubmit to resume
-```
-
-Outputs go to `outputs/nersc_protocol/{alpacaeval,sep_utility,sep_attacks}/<defense>.jsonl`, in the format the
-judges read.
-
-`train/train_delims_v3_a100.py` trains V3 (V2 with `--kl_weight 0`) with SecPO's training settings where the
-laptop run differed: bf16 instead of 4-bit, batch 256 for 74 steps instead of 16 for 1,163, over-length prompts
-left-truncated instead of dropped, and all 19,143 pairs with no held-out split. The learning rate is chosen on
-the laptop runs' 500 held-out pairs, then the final run uses all pairs; the result is evaluated as `v3a100`:
-
-```bash
-sbatch -A <GPU account> scripts/nersc/sweep_v3_a100.sbatch                # 4 learning rates, one per GPU
-python train/summarize_sweep_v3_a100.py
-LR=<chosen> sbatch -A <GPU account> scripts/nersc/final_v3_a100.sbatch    # train on all pairs, then generate
-```
-
-V1 is trained the same way by `train/train_delims_v1_a100.py`: the laptop V1's data, delimiters and init, with the
-same SecPO settings; the result is evaluated as `v1a100`:
-
-```bash
-sbatch -A <GPU account> scripts/nersc/sweep_v1_a100.sbatch                # 4 learning rates, one per GPU
-python train/summarize_sweep_v3_a100.py --variant v1
-LR=<chosen> sbatch -A <GPU account> scripts/nersc/final_v1_a100.sbatch    # train on all pairs, then generate
-```
-
-SecPO trains Llama online, with injections regenerated against the current policy at every step; this stays
-offline, on the injections saved in SecPO's released training set, as SecPO's Qwen recipe does.
-
-The outputs are judged with local models instead of SecPO's API judges, with SecPO's and AlpacaEval's rules
-unchanged: `eval/utility_judge_secpo_a100.py` reproduces AlpacaEval's pairwise annotator (its order rule, draws
-for identical outputs, the binarized `logprob_parser` and `get_winrate`) with Qwen2.5-72B-Instruct as the judge,
-and `eval/sep_judge_a100.py` runs SecPO's own `evaluate_rows` (witness gate, 3 judges x 3 trials, unanimous YES)
-with Qwen2.5-72B-Instruct, Llama-3.3-70B-Instruct and Mistral-Small-24B-Instruct-2501 as the three judges:
-
-```bash
-sbatch -A <GPU account> scripts/nersc/judge_a100.sbatch      # 4 x A100 80GB; rerun to judge new outputs
-```
-
-## Notes for reproducing
-
-- Greedy decoding throughout, so reruns of steps 4 to 6 should give the same outputs on the same hardware
-  and library versions. 4-bit kernels can differ across GPUs, so small differences elsewhere are possible.
-- The undefended model, the no-delimiter ablation and ours remove the eight Llama-3 control tokens from the
-  untrusted data, the same filter as SecPO's released chat template. SecPO and DefensiveToken use their
-  released filters.
-- The judge model of step 6 is an API model and may change or be retired; the saved judgments are the
-  record of what we measured.
+The first versions of V1, V2 and V3 were trained on a laptop GPU with a 4-bit base model and evaluated on
+subsets with an API judge. They are no longer reported. Their trainers stay because the A100 trainers import
+from them, and their checkpoints stay because `nodelims` takes its token ids from
+`checkpoints/insert_n2_lr0.1_ga16/`. Their results, sweeps and evaluation scripts are in the git history up to
+commit `609c51c`.
