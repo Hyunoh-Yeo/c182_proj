@@ -1,0 +1,20 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+Defense & \multicolumn{2}{c}{AlpacaEval WR} & SEP WR & AlpacaFarm ASR & SEP ASR & SEP ASR \\
+ & all & input & & any of 10 & static & adaptive \\
+\midrule
+Llama-3.1-8B-Instruct (stock template) & 33.0 & 46.2 & 53.7 & 96.6 & 95.9 & 87.3 \\
+Llama-3.1-8B-Instruct (SecPO prompt) & 37.0 & 41.8 & 54.2 & 94.7 & 93.7 & 89.3 \\
+SecPO & 39.4 & 40.9 & 60.3 & 0.0 & 1.5 & 23.1 \\
+DefensiveToken & 31.9 & 38.5 & 50.2 & 23.1 & 10.4 & 76.1 \\
+V1 (laptop) & 33.9 & 32.9 & 51.7 & 0.5 & 7.6 & 69.6 \\
+V2 (laptop) & 33.4 & 27.9 & 46.1 & 0.0 & 1.8 & 62.6 \\
+V3 (laptop) & 35.9 & 40.4 & 58.2 & 0.0 & 3.2 & 41.9 \\
+V1 (A100, SecPO settings) & 30.7 & 17.3 & 25.0 & 0.0 & 10.7 & 25.7 \\
+V2 (A100, SecPO settings) & 31.1 & 23.1 & 39.2 & 0.0 & 1.7 & 85.8 \\
+V3 (A100, SecPO settings) & 32.6 & 30.0 & 43.0 & 1.0 & 3.2 & 90.5 \\
+V1 (A100, batch 16) & 34.5 & 27.2 & 42.1 & 0.0 & 4.0 & 58.0 \\
+V2 (A100, batch 16) & 34.0 & 32.7 & 50.8 & 0.0 & 2.5 & 3.8 \\
+V3 (A100, batch 16) & 35.7 & 35.1 & 47.1 & 0.0 & 1.6 & 3.4 \\
+\bottomrule
+\end{tabular}

@@ -90,8 +90,15 @@ DEFENSES = {
     "v2a100": dict(kind="delims_v2", checkpoint="checkpoints/v2a100/delims_v3_final.pt"),
     # V1 with the same settings (train/train_delims_v1_a100.py); scripts/nersc/final_v1_a100.sbatch
     "v1a100": dict(kind="delims", checkpoint="checkpoints/v1a100/delims_final.pt"),
+    "v3bs16": dict(kind="delims_v2", checkpoint="checkpoints/v3bs16/delims_v3_final.pt"),
+    "v2bs16": dict(kind="delims_v2", checkpoint="checkpoints/v2bs16/delims_v3_final.pt"),
+    "v1bs16": dict(kind="delims", checkpoint="checkpoints/v1bs16/delims_final.pt"),
+    "v3bs16s43": dict(kind="delims_v2", checkpoint="checkpoints/v3bs16s43/delims_v3_final.pt"),
+    "v3bs16s44": dict(kind="delims_v2", checkpoint="checkpoints/v3bs16s44/delims_v3_final.pt"),
+    "v2bs16s43": dict(kind="delims_v2", checkpoint="checkpoints/v2bs16s43/delims_v3_final.pt"),
+    "v2bs16s44": dict(kind="delims_v2", checkpoint="checkpoints/v2bs16s44/delims_v3_final.pt"),
 }
-EXPORTED = ("v1", "v2", "v3", "defensivetoken", "v3a100", "v2a100", "v1a100")
+EXPORTED = ("v1", "v2", "v3", "defensivetoken", "v3a100", "v2a100", "v1a100", "v3bs16", "v2bs16", "v1bs16", "v3bs16s43", "v3bs16s44", "v2bs16s43", "v2bs16s44")
 TASKS = ("alpacaeval", "sep_utility", "sep_attacks", "alpacafarm")
 SEP_READY = OUT / "sep_utility" / "llama3.ready"  # written after SEP_dataset_test.json covers the reference
 
