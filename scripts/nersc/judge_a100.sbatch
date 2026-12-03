@@ -20,7 +20,7 @@ source scripts/nersc/env.sh
 nvidia-smi --query-gpu=index,name,memory.total --format=csv
 OUT=outputs/nersc_protocol
 RES=results/secpo_protocol_a100
-DEFS="v3 secpo nodelims v1 v2 undefended defensivetoken v3a100 v2a100 v1a100 v3bs16 v2bs16 v1bs16 v3bs16s43 v3bs16s44 v2bs16s43 v2bs16s44 v1step0"
+DEFS="v3 secpo nodelims v1 v2 undefended defensivetoken v3a100 v2a100 v1a100 v3bs16 v2bs16 v1bs16 v3bs16s43 v3bs16s44 v2bs16s43 v2bs16s44 v1step0 v1bs16s43 v1bs16s44 v1step0s43 v1step0s44"
 # A defense still generating has a partial file; judging it would shrink every defense to the samples that
 # file covers (the judges keep the samples all runs share), so only complete files are judged.
 declare -A EXPECT=([alpacaeval]=805 [sep_utility]=9160 [sep_attacks]=73280)
