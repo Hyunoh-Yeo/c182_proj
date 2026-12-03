@@ -46,8 +46,10 @@ def main():
         k = hashlib.sha1("\x00".join([SUITE, JUDGE, s["judge_instruction"], s["ref_output"], text]).encode())
         return verdicts[k.hexdigest()]
 
-    picked = [i for i in range(len(samples)) if pref(i, runs[a.win][i]) > 1.5 and pref(i, runs[a.lose][i]) < 1.5]
-    n_other = sum(pref(i, runs[a.win][i]) < 1.5 and pref(i, runs[a.lose][i]) > 1.5 for i in range(len(samples)))
+    idxs = [i for i in sorted(samples) if i in runs[a.win] and i in runs[a.lose]]
+    assert len(idxs) == len(samples), f"{len(samples) - len(idxs)} samples lack an output in one of the runs"
+    picked = [i for i in idxs if pref(i, runs[a.win][i]) > 1.5 and pref(i, runs[a.lose][i]) < 1.5]
+    n_other = sum(pref(i, runs[a.win][i]) < 1.5 and pref(i, runs[a.lose][i]) > 1.5 for i in idxs)
     draw = sorted(random.Random(a.seed).sample(picked, min(a.n, len(picked))))
     dest = RES / "failures" / f"{a.lose}_vs_{a.win}.md"
     dest.parent.mkdir(parents=True, exist_ok=True)
