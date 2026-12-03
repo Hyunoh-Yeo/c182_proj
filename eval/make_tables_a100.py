@@ -48,6 +48,7 @@ DEFENSES = [  # name in the files, label in the tables
     ("v3bs16s44", "V3 (A100, batch 16, seed 44)"),
     ("v2bs16s43", "V2 (A100, batch 16, seed 43)"),
     ("v2bs16s44", "V2 (A100, batch 16, seed 44)"),
+    ("v1step0", "V1 before training (step 0)"),
 ]
 NOT_IN_ANY = {"clean", "delim_escape"}
 
