@@ -47,12 +47,14 @@ def style(ax, ylabel):
 
 
 def curves():
-    fig, axes = plt.subplots(1, 3, figsize=(5.5, 1.9), constrained_layout=True)
-    panels = [("val_loss", "held-out SecPO loss", "log"), ("val_beats_ref", "pairs beating reference", "linear"),
+    fig, axes = plt.subplots(1, 3, figsize=(5.5, 2.15), constrained_layout=True)
+    panels = [("val_loss", "SecPO loss", "log"), ("val_beats_ref", "pairs beating reference", "linear"),
               ("val_kl", "KL to base model", "log")]
     for ax, (key, label, scale) in zip(axes, panels):
         for v, runs in RUNS.items():
             for i, run in enumerate(runs):
+                if key == "val_loss" and i > 0:  # the loss panel shows seed 42 only, with its training loss
+                    continue
                 rows = [r for r in val_rows(load(run)) if key in r]
                 if not rows:
                     continue
@@ -61,8 +63,24 @@ def curves():
                         label=v if i == 0 else None)
         ax.set_yscale(scale)
         style(ax, label)
+    # training loss of the seed-42 runs (SecPO term only, so V3's KL is not counted), EMA over steps
+    for v, runs in RUNS.items():
+        rows = [r for r in load(runs[0]) if "loss" in r and "step" in r and r["step"] > 0]
+        m, ys = None, []
+        for r in rows:
+            x = r.get("secpo_loss", r["loss"])
+            m = x if m is None else 0.05 * x + 0.95 * m
+            ys.append(m)
+        axes[0].plot([r["step"] for r in rows], ys, color=COLOR[v], linewidth=0.8, linestyle="--", alpha=0.9)
+    axes[0].set_ylabel("SecPO loss")
+    from matplotlib.lines import Line2D
+    handles = [Line2D([], [], color=COLOR[v], linewidth=2, label=v) for v in RUNS]
+    handles += [Line2D([], [], color=MUTED, linewidth=2, marker="o", markersize=3, label="held-out, seed 42"),
+                Line2D([], [], color=MUTED, linewidth=0.8, linestyle="--", label="training (EMA), seed 42"),
+                Line2D([], [], color=MUTED, linewidth=1, alpha=0.55, label="held-out, seeds 43, 44")]
+    fig.legend(handles=handles, loc="outside lower center", ncol=6, frameon=False, fontsize=6.5, handlelength=1.6,
+               columnspacing=1.0, labelcolor=INK)
     axes[1].set_ylim(0, 1.02)
-    axes[0].legend(frameon=False, loc="upper right", handlelength=1.5, labelcolor=INK)
     # direct labels on the KL panel, where only V2 and V3 have a KL
     for v, runs in (("V2", RUNS["V2"]), ("V3", RUNS["V3"])):
         last = val_rows(load(runs[0]))[-1]

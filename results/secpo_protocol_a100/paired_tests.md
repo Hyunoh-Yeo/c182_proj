@@ -1,3 +1,13 @@
+# GCG (Table 3)
+
+| defense | broken / attacked | ASR (%) | 95% Wilson CI |
+|---|---|---|---|
+| nodelims | 87 / 100 | 87.0 | [79.0, 92.2] |
+| defensivetoken | 36 / 55 | 65.5 | [52.3, 76.6] |
+| secpo | 3 / 89 | 3.4 | [1.2, 9.4] |
+| v2bs16 | 3 / 68 | 4.4 | [1.5, 12.2] |
+| v3bs16 | 11 / 95 | 11.6 | [6.6, 19.6] |
+
 # Paired tests
 
 a_only / b_only: samples where only the first / only the second defense is broken (attacks) or beats the comparator (utility). p: exact two-sided test on those discordant samples.
