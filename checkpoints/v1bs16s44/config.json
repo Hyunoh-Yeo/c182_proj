@@ -1,0 +1,23 @@
+{
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "data": "data/processed/secpo_n{n}",
+  "n": 2,
+  "init": "std_normal",
+  "lr": 0.1,
+  "beta": 0.1,
+  "max_length": 2048,
+  "batch": 16,
+  "max_steps": -1,
+  "holdout": 0,
+  "monitor_size": 100,
+  "monitor_every": 100,
+  "log_every": 1,
+  "save_every": 100,
+  "out": "outputs/v1a100_n{n}_lr{lr}_bs{bs}_ho{ho}_seed44",
+  "dtype": "bfloat16",
+  "seed": 44,
+  "train_limit": -1,
+  "load_in_4bit": false,
+  "variant": 1,
+  "settings": "SecPO (train/train_delims_v1_a100.py)"
+}
