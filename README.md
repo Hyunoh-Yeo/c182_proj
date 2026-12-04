@@ -87,10 +87,10 @@ A short training run end to end, on 320 of SecPO's training pairs:
 python data/make_data_v2.py              # downloads Sizhe-Chen/Llama-3.1-8B-Instruct-SecPO-trainset
 python train/train_delims_v3_a100.py --lr 1e-3 --kl_weight 1 --batch 16 --max_steps 20 --train_limit 320 \
     --monitor_every 10 --save_every 20 --out outputs/tiny_v3
-python attacks/run_attacks.py delims_v2 --checkpoint outputs/tiny_v3/delims_v3_step20.pt --attacks all --limit 20 --out outputs/tiny_check
+python attacks/run_attacks.py delims_v2 --checkpoint outputs/tiny_v3/delims_v3_step*.pt --attacks all --limit 20 --out outputs/tiny_check
 ```
 
-`--kl_weight 0` trains V2, and `train/train_delims_v1_a100.py --lr 0.1` trains V1 with the same options.
+The run saves one checkpoint, after its last step (step 20, or 19 if one of the 320 pairs is skipped for a response of 2,048+ tokens). `--kl_weight 0` trains V2. For V1, run `python data/make_data.py --n 2` first, then `train/train_delims_v1_a100.py --lr 0.1` with the same options and `attacks/run_attacks.py delims` on its `delims_step*.pt`.
 
 ## Full reproduction (Slurm cluster with A100 GPUs)
 
