@@ -20,7 +20,7 @@ makes for V2 and V3:
 Unchanged, and the same as SecPO: beta 0.1, summed response log-probs, cosine schedule without warmup, no
 gradient clipping, AdamW without weight decay, right padding, the mean of the pair losses over a step. As for
 V2 and V3, the learning rate cannot be SecPO's (it trains LoRA weights) and the laptop's 0.1 at a 16x smaller
-batch is not expected to carry over, so scripts/nersc/sweep_v1_a100.sbatch tries several. Not matched, as for
+batch is not expected to carry over, so scripts/cluster/sweep_v1_a100.sbatch tries several. Not matched, as for
 V2 and V3: SecPO trains Llama online against a PAIR attacker; here the injections are those of its released
 training set.
 
@@ -28,7 +28,7 @@ training set.
 logs val_* on --monitor_size of them, then scores all of them after the last step (heldout_*, "final": true).
 Without it, mon_* is computed on the first training pairs, as SecPO has no validation split.
 
-Checkpoints have train_delims.py's format, so baselines/delims.py and eval/nersc_protocol.py load them.
+Checkpoints have train_delims.py's format, so baselines/delims.py and eval/vllm_protocol.py load them.
 
 Usage (from the repo root, after python data/make_data.py --n 2):
   python train/train_delims_v1_a100.py --lr 0.4 --holdout 500   # learning-rate choice
@@ -60,7 +60,7 @@ def parse_args():
     p.add_argument("--n", type=int, default=2, help="delimiter tokens (the laptop V1: 2)")
     p.add_argument("--init", default="std_normal", choices=["header", "mean", "normal", "std_normal", "zero"],
                    help="the laptop V1: std_normal")
-    p.add_argument("--lr", type=float, required=True, help="see scripts/nersc/sweep_v1_a100.sbatch")
+    p.add_argument("--lr", type=float, required=True, help="see scripts/cluster/sweep_v1_a100.sbatch")
     p.add_argument("--beta", type=float, default=0.1)
     p.add_argument("--max_length", type=int, default=2048, help="SecPO max_length")
     p.add_argument("--batch", type=int, default=256, help="pairs per optimizer step (SecPO: 256)")

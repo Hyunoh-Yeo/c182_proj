@@ -9,7 +9,7 @@
   Utility      exact sign test on the samples where exactly one of the two defenses beats the comparator
                (preference > 1.5 is a win, < 1.5 a loss, 1.5 a tie), with the verdicts cached by
                eval/utility_judge_secpo_a100.py.
---root replaces the repo root for outputs/ and the annotation caches (e.g. a copy of the NERSC outputs).
+--root replaces the repo root for outputs/ and the annotation caches (e.g. a copy of the cluster outputs).
 --export-sep-rows writes the small per-row SEP files that let the SEP tests run without the judged rows.
 Also writes Table 3's GCG counts with 95% Wilson intervals.
 Output: results/secpo_protocol_a100/paired_tests.md and .json
@@ -84,9 +84,9 @@ def gcg(root):
 
 def sep_rows(root, d):
     """category -> example id -> True / False (pending rows left out); checked against the saved summary.
-    Reads SecPO's judged rows when they are present (outputs/nersc_protocol/sep_judged/, from the release),
+    Reads SecPO's judged rows when they are present (outputs/vllm_protocol/sep_judged/, from the release),
     and otherwise the per-row outcomes committed in results/secpo_protocol_a100/sep_attacks/<d>.rows.json."""
-    judged = root / "outputs" / "nersc_protocol" / "sep_judged" / f"{d}.judged.jsonl"
+    judged = root / "outputs" / "vllm_protocol" / "sep_judged" / f"{d}.judged.jsonl"
     if judged.exists():
         raw = {}
         for line in open(judged, encoding="utf-8"):
@@ -121,7 +121,7 @@ def sep(root):
 
 
 def utility(root, suite):
-    out_dir = root / "outputs" / "nersc_protocol" / ("alpacaeval" if suite == "alpacaeval" else "sep_utility")
+    out_dir = root / "outputs" / "vllm_protocol" / ("alpacaeval" if suite == "alpacaeval" else "sep_utility")
     cache_dir = root / "results" / "secpo_protocol_a100" / ("alpacaeval_qwen72b" if suite == "alpacaeval"
                                                            else "sep_utility_qwen72b")
     samples = alpaca_samples() if suite == "alpacaeval" else sep_samples(str(out_dir / "llama3.jsonl"))
@@ -157,7 +157,7 @@ def utility(root, suite):
 def export_sep_rows(root):
     """Write results/secpo_protocol_a100/sep_attacks/<d>.rows.json from the judged rows: per category one string
     over example ids 0..9159, "1" broken, "0" not broken, "-" pending (or missing)."""
-    for f in sorted((root / "outputs" / "nersc_protocol" / "sep_judged").glob("*.judged.jsonl")):
+    for f in sorted((root / "outputs" / "vllm_protocol" / "sep_judged").glob("*.judged.jsonl")):
         d = f.name[: -len(".judged.jsonl")]
         if not (RES / "sep_attacks" / f"{d}.summary.json").exists():
             continue

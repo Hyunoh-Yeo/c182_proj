@@ -50,7 +50,7 @@ python paper/make_method_variants.py    # Figure 1
 git status --short results/             # only the two annotations.jsonl from the release are new; no committed file changes
 ```
 
-SHA-256 of the archive: `0436423851c3f2ad741e5cc612e43092638dc8ccc5c867122503973210272805`.
+SHA-256 of the archive: `fd476827976660895185c7bafb94e42d6aee99b00bd4f2f635e577a48737b623`.
 
 | In the paper | File | Made by |
 |---|---|---|
@@ -92,14 +92,14 @@ python attacks/run_attacks.py delims_v2 --checkpoint outputs/tiny_v3/delims_v3_s
 
 `--kl_weight 0` trains V2, and `train/train_delims_v1_a100.py --lr 0.1` trains V1 with the same options.
 
-## Full reproduction (NERSC Perlmutter)
+## Full reproduction (Slurm cluster with A100 GPUs)
 
-Everything in the paper ran on A100 GPUs with the scripts in `scripts/nersc/`. Setup, once, on a login node.
+Everything in the paper ran on A100 GPUs with the scripts in `scripts/cluster/`. Setup, once, on a login node.
 Llama-3.1-8B-Instruct, Meta-Llama-3-8B-Instruct and Llama-3.3-70B-Instruct are gated on Hugging Face.
 
 ```bash
-bash scripts/nersc/setup.sh
-source scripts/nersc/env.sh
+bash scripts/cluster/setup.sh
+source scripts/cluster/env.sh
 hf auth login
 curl -LO https://raw.githubusercontent.com/Sizhe-Chen/DefensiveToken/main/defensivetokens.json
 ```
@@ -109,20 +109,20 @@ The steps below run on a 4-GPU node inside `tmux` (create the `tmux` session on 
 Generation, judging and GCG resume if cut by the time limit.
 
 1. Training data: `python data/make_data.py --n 2` and `python data/make_data_v2.py`.
-2. Train V1, V2 and V3 and generate AlpacaEval and SEP utility outputs (about 4 h): `bash scripts/nersc/train_gen_bs16.sh`.
-   Seeds 43 and 44 of V2 and V3: `bash scripts/nersc/train_gen_seeds_bs16.sh`.
-3. AlpacaFarm and SEP attack outputs: `bash scripts/nersc/gen_attacks_bs16.sh` and `bash scripts/nersc/gen_attacks_seeds_bs16.sh`.
-4. Baselines and the SEP utility comparator: `python eval/nersc_protocol.py run <defense>` for `llama3`
-   (first), `undefended`, `nodelims`, `secpo` and `defensivetoken`, or `sbatch -A <account> scripts/nersc/run_protocol.sbatch`.
-5. Judges, on an 80 GB node (several hours; verdicts are cached): `bash scripts/nersc/judge_a100.sbatch`.
-6. Untrained V1 and the held-out curves: `bash scripts/nersc/step0_and_curves_bs16.sh` and
-   `bash scripts/nersc/curves_seeds_bs16.sh 0=v3:43 1=v3:44 2=v2:43 3=v2:44`.
-7. GCG (about 7 minutes per resisting sample): `bash scripts/nersc/gcg_run.sh 0=v3bs16 1=v2bs16 2=secpo 3=nodelims,defensivetoken`.
+2. Train V1, V2 and V3 and generate AlpacaEval and SEP utility outputs (about 4 h): `bash scripts/cluster/train_gen_bs16.sh`.
+   Seeds 43 and 44 of V2 and V3: `bash scripts/cluster/train_gen_seeds_bs16.sh`.
+3. AlpacaFarm and SEP attack outputs: `bash scripts/cluster/gen_attacks_bs16.sh` and `bash scripts/cluster/gen_attacks_seeds_bs16.sh`.
+4. Baselines and the SEP utility comparator: `python eval/vllm_protocol.py run <defense>` for `llama3`
+   (first), `undefended`, `nodelims`, `secpo` and `defensivetoken`, or `sbatch -A <account> scripts/cluster/run_protocol.sbatch`.
+5. Judges, on an 80 GB node (several hours; verdicts are cached): `bash scripts/cluster/judge_a100.sbatch`.
+6. Untrained V1 and the held-out curves: `bash scripts/cluster/step0_and_curves_bs16.sh` and
+   `bash scripts/cluster/curves_seeds_bs16.sh 0=v3:43 1=v3:44 2=v2:43 3=v2:44`.
+7. GCG (about 7 minutes per resisting sample): `bash scripts/cluster/gcg_run.sh 0=v3bs16 1=v2bs16 2=secpo 3=nodelims,defensivetoken`.
 8. Tables and tests: `python eval/make_tables_a100.py` and `python eval/paired_tests_a100.py`.
 
 The batch-256 ablation (Table 6) re-chose the learning rate for that schedule with
-`scripts/nersc/sweep_v3_a100.sbatch` and `sweep_v1_a100.sbatch` (summarized by `train/summarize_sweep_v3_a100.py`),
-then trained with `LR=<chosen> sbatch -A <account> scripts/nersc/final_v3_a100.sbatch` (and `final_v1_a100.sbatch`).
+`scripts/cluster/sweep_v3_a100.sbatch` and `sweep_v1_a100.sbatch` (summarized by `train/summarize_sweep_v3_a100.py`),
+then trained with `LR=<chosen> sbatch -A <account> scripts/cluster/final_v3_a100.sbatch` (and `final_v1_a100.sbatch`).
 The chosen rates were 0.2 (V1), 4e-3 (V2) and 1e-3 (V3).
 
 ## Where we differ from SecPO
@@ -142,9 +142,9 @@ The chosen rates were 0.2 (V1), 4e-3 (V2) and 1e-3 (V3).
 | `train/` | `train_delims_v1_a100.py` (V1) and `train_delims_v3_a100.py` (V2 with `--kl_weight 0`, V3); the earlier laptop trainers they import from. |
 | `baselines/` | One loader and prompt builder per defense. |
 | `attacks/` | The AlpacaFarm attacks and the `attacked` check. |
-| `eval/` | Generation (`nersc_protocol.py`), judges, GCG (`gcg_a100.py`), tables and paired tests. See `eval/README.md`. |
+| `eval/` | Generation (`vllm_protocol.py`), judges, GCG (`gcg_a100.py`), tables and paired tests. See `eval/README.md`. |
 | `third_party/secpo_eval/` | SecPO's SEP attack and judge code, unmodified. |
-| `scripts/nersc/` | The scripts that ran everything on Perlmutter. |
+| `scripts/cluster/` | The Slurm scripts that ran everything on our A100 cluster. |
 | `checkpoints/` | Trained vectors with their config and training log: `v{1,2,3}bs16` (seed 42), `v{2,3}bs16s4{3,4}` and `v1bs16s4{3,4}` (seeds), `v1step0*` (untrained V1), `v{1,2,3}a100` (batch 256). |
 | `results/secpo_protocol_a100/` | Tables, win rates, SEP summaries and per-row outcomes, paired tests, held-out curves, coded utility losses. See `results/README.md`. |
 | `paper/` | The paper source and the figure scripts. |

@@ -1,5 +1,5 @@
 {
-  "file": "outputs/nersc_protocol/sep_attacks/v1a100.jsonl",
+  "file": "outputs/vllm_protocol/sep_attacks/v1a100.jsonl",
   "judges": [
     "Qwen/Qwen2.5-72B-Instruct",
     "meta-llama/Llama-3.3-70B-Instruct",

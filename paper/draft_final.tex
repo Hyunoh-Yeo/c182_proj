@@ -1,7 +1,7 @@
 \documentclass{article}
 
 % Final-report draft built from the A100 results (December 3). paper/main.tex is the submitted milestone and is
-% left unchanged. Red [TODO: ...] marks a number still running or not yet copied from NERSC; orange [In progress]
+% left unchanged. Red [TODO: ...] marks a number still running or not yet copied from the cluster; orange [In progress]
 % marks a sentence that depends on it.
 
 % Course requires the NIPS 2015 style. Put nips15submit_e.sty next to this file:
@@ -303,7 +303,7 @@ With SecPO's objective and data, 8,192 to 16,384 trained numbers at the boundary
   \item \textbf{Training data.} Every training prompt contains an injection, and the loss has no term on clean prompts except V3's KL. Adding clean examples, as DefensiveToken and LTBD do, may reduce the utility cost.
 \end{itemize}
 
-\paragraph{Reproducibility.} Code, trained embeddings, raw outputs, judge verdicts and the scripts for every table are at \url{https://github.com/Hyunoh-Yeo/c182_proj}, whose README lists every command for NERSC Perlmutter.
+\paragraph{Reproducibility.} Code, trained embeddings, raw outputs, judge verdicts and the scripts for every table are at \url{https://github.com/Hyunoh-Yeo/c182_proj}, whose README lists every command we ran.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
@@ -441,11 +441,11 @@ The mean norm of Llama-3.1's vocabulary embeddings is 0.67 (Figure~\ref{fig:norm
 \section{Compute}
 \label{app:compute}
 
-Training ran on single NVIDIA A100 GPUs of NERSC Perlmutter: 2.1 hours for V1 and V2 and 2.9 hours for V3 per run. Generation used vLLM on one A100 per model. The SEP judges and the utility judge ran on nodes with four 80 GB A100s. GCG takes about 7 minutes per sample that resists all 500 steps. \todo{total GPU hours}
+Training ran on single NVIDIA A100 GPUs: 2.1 hours for V1 and V2 and 2.9 hours for V3 per run. Generation used vLLM on one A100 per model. The SEP judges and the utility judge ran on nodes with four 80 GB A100s. GCG takes about 7 minutes per sample that resists all 500 steps. \todo{total GPU hours}
 
 \section{Use of generative AI}
 \label{app:ai}
 
-We used Claude (Anthropic) as a research assistant and reviewer. It helped look up and verify related work, write and audit code, run and check the experiments on NERSC, compute statistics from our saved outputs, make the first-pass coding of lost utility comparisons (Appendix~\ref{app:coding}), and draft and edit parts of this report. We reviewed and ran every script ourselves, checked reported numbers against raw logs and result files, and the hypotheses and conclusions are ours. \todo{confirm the wording as a team}
+We used Claude (Anthropic) as a research assistant and reviewer. It helped look up and verify related work, write and audit code, run and check the experiments on the cluster, compute statistics from our saved outputs, make the first-pass coding of lost utility comparisons (Appendix~\ref{app:coding}), and draft and edit parts of this report. We reviewed and ran every script ourselves, checked reported numbers against raw logs and result files, and the hypotheses and conclusions are ours. \todo{confirm the wording as a team}
 
 \end{document}

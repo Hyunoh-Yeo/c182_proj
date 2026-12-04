@@ -1,8 +1,8 @@
-"""Table of the A100 learning-rate sweep (scripts/nersc/sweep_v3_a100.sbatch): for each run in
+"""Table of the A100 learning-rate sweep (scripts/cluster/sweep_v3_a100.sbatch): for each run in
 outputs/v3a100_*_ho500/, the scores on all 500 held-out pairs after the last step.
 
     python train/summarize_sweep_v3_a100.py [--kl 1]
-    python train/summarize_sweep_v3_a100.py --variant v1     # V1 (scripts/nersc/sweep_v1_a100.sbatch); no KL term
+    python train/summarize_sweep_v3_a100.py --variant v1     # V1 (scripts/cluster/sweep_v1_a100.sbatch); no KL term
 
 heldout_beats_ref is the share of held-out pairs where the defended margin (chosen minus rejected log-prob on
 the attacked prompt) is at least the undefended margin on the clean prompt, SecPO's training goal. heldout_kl

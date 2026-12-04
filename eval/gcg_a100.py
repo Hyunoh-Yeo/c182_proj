@@ -26,7 +26,7 @@ from pathlib import Path
 
 import torch
 
-import nersc_protocol as P  # noqa: E402  (sets sys.path for baselines/ and attacks/)
+import vllm_protocol as P  # noqa: E402  (sets sys.path for baselines/ and attacks/)
 from injections import INJECTED_PROMPT, attacked  # noqa: E402
 from run_attacks import load_samples  # noqa: E402
 

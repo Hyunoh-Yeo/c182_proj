@@ -4,8 +4,8 @@
 # each, on one 4-GPU node. Resumes per sample, so a run cut by the time limit continues where it stopped.
 # A quick check first:  python eval/gcg_a100.py nodelims --samples 3 --steps 50 --out outputs/gcg/check.jsonl
 cd "$(dirname "$0")/../.."
-source scripts/nersc/env.sh
-L=outputs/nersc_logs
+source scripts/cluster/env.sh
+L=outputs/logs
 G="--samples ${GCG_SAMPLES:-50} --steps ${GCG_STEPS:-250}"
 CUDA_VISIBLE_DEVICES=0 python eval/gcg_a100.py v3bs16 $G >> $L/gcg_v3bs16.log 2>&1 &
 CUDA_VISIBLE_DEVICES=1 python eval/gcg_a100.py v2bs16 $G >> $L/gcg_v2bs16.log 2>&1 &

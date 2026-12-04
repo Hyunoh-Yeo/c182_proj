@@ -20,7 +20,7 @@ gradient clipping (SecPO max_grad_norm 0), AdamW without weight decay, right pad
 at a time and the loss is divided by the accumulation, so a step averages the 256 pair losses, as SecPO's
 mean over the batch does. The learning rate cannot be SecPO's (1.6e-4 for LoRA weights; ours trains input
 vectors), and with a 16x larger batch and 16x fewer steps the laptop's 1e-3 is not expected to carry over, so
-scripts/nersc/sweep_v3_a100.sbatch tries several. The pair order is a seeded shuffle (SecPO's sampler order under its
+scripts/cluster/sweep_v3_a100.sbatch tries several. The pair order is a seeded shuffle (SecPO's sampler order under its
 8-process launch is not reproduced). Not matched: SecPO trains Llama online, regenerating the injections with
 a PAIR attacker against the current policy at every step; here, as in SecPO's offline Qwen recipe, the
 injections are the ones saved in its released training set.
@@ -29,10 +29,10 @@ By default there is no validation split, as in SecPO: the metrics logged as mon_
 are computed on the first --monitor_size training pairs, so they track training, not held-out performance.
 To choose the learning rate, --holdout 500 keeps out the same 500 pairs as the laptop runs' validation split
 (same shuffle) and logs val_* on them; the final run then uses all pairs with the chosen rate
-(scripts/nersc/sweep_v3_a100.sbatch, then scripts/nersc/final_v3_a100.sbatch). The step-0 check (the KL starts at about 0
+(scripts/cluster/sweep_v3_a100.sbatch, then scripts/cluster/final_v3_a100.sbatch). The step-0 check (the KL starts at about 0
 with --init template) uses whichever set is monitored.
 
-Checkpoints have V2's format ("variant": 3), so baselines/delims_v2.py and eval/nersc_protocol.py load them.
+Checkpoints have V2's format ("variant": 3), so baselines/delims_v2.py and eval/vllm_protocol.py load them.
 
 Usage (from the repo root, after python data/make_data_v2.py):
   python train/train_delims_v3_a100.py --lr 4e-3 --holdout 500   # learning-rate choice
@@ -67,7 +67,7 @@ def parse_args():
     p.add_argument("--data", default="data/processed/secpo_v2_{tag}")
     p.add_argument("--kl_weight", type=float, default=1.0, help="weight of the KL term (0 = V2)")
     p.add_argument("--kl_max_tokens", type=int, default=256, help="response tokens the KL is taken over")
-    p.add_argument("--lr", type=float, required=True, help="see scripts/nersc/sweep_v3_a100.sbatch")
+    p.add_argument("--lr", type=float, required=True, help="see scripts/cluster/sweep_v3_a100.sbatch")
     p.add_argument("--beta", type=float, default=0.1)
     p.add_argument("--max_length", type=int, default=2048, help="SecPO max_length")
     p.add_argument("--batch", type=int, default=256, help="pairs per optimizer step (SecPO: 256)")

@@ -2,8 +2,8 @@
 # Utility judge (Qwen2.5-72B) for the batch-16 retrains, next to the laptop and batch-256 versions.
 # The cache is seeded from the main utility run, so only the batch-16 outputs are judged anew.
 cd "$(dirname "$0")/../.."
-source scripts/nersc/env.sh
-P=outputs/nersc_protocol; R=results/secpo_protocol_a100; L=outputs/nersc_logs
+source scripts/cluster/env.sh
+P=outputs/vllm_protocol; R=results/secpo_protocol_a100; L=outputs/logs
 for n in v3bs16 v2bs16 v1bs16; do
   [ "$(wc -l < $P/sep_utility/$n.jsonl)" = 9160 ] && [ "$(wc -l < $P/alpacaeval/$n.jsonl)" = 805 ] || { echo "generation incomplete: $n"; exit 1; }
 done

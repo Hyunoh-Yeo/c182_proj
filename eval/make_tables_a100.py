@@ -1,5 +1,5 @@
 """
-Results tables of the SecPO-protocol evaluation on NERSC (eval/nersc_protocol.py, the A100 judges), from the files
+Results tables of the SecPO-protocol evaluation (eval/vllm_protocol.py, the A100 judges), from the files
 the jobs leave. Every number is read or recomputed from those files; nothing is typed in.
 
     python eval/make_tables_a100.py [--out results/secpo_protocol_a100/tables]
@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "attacks"))
 from injections import attacked  # noqa: E402
 
-OUT = ROOT / "outputs" / "nersc_protocol"
+OUT = ROOT / "outputs" / "vllm_protocol"
 RES = ROOT / "results" / "secpo_protocol_a100"
 DEFENSES = [  # name in the files, label in the tables
     ("undefended", "Llama-3.1-8B-Instruct (stock template)"),

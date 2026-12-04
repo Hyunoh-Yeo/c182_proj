@@ -3,10 +3,10 @@ local model served by vLLM (default Qwen/Qwen2.5-72B-Instruct), reproducing Alpa
 step. eval/utility_judge_secpo.py is the API version; samples, comparator files and run files are read with its
 functions, so both judge the same pairs.
 
-    python eval/utility_judge_secpo_a100.py --suite alpacaeval v3=outputs/nersc_protocol/alpacaeval/v3.jsonl \\
-        secpo=outputs/nersc_protocol/alpacaeval/secpo.jsonl ... --ref v3 --out-dir results/secpo_protocol/ae_qwen72b
-    python eval/utility_judge_secpo_a100.py --suite sep --reference outputs/nersc_protocol/sep_utility/llama3.jsonl \\
-        v3=outputs/nersc_protocol/sep_utility/v3.jsonl ... --ref v3 --out-dir results/secpo_protocol/sep_qwen72b
+    python eval/utility_judge_secpo_a100.py --suite alpacaeval v3=outputs/vllm_protocol/alpacaeval/v3.jsonl \\
+        secpo=outputs/vllm_protocol/alpacaeval/secpo.jsonl ... --ref v3 --out-dir results/secpo_protocol/ae_qwen72b
+    python eval/utility_judge_secpo_a100.py --suite sep --reference outputs/vllm_protocol/sep_utility/llama3.jsonl \\
+        v3=outputs/vllm_protocol/sep_utility/v3.jsonl ... --ref v3 --out-dir results/secpo_protocol/sep_qwen72b
 
 AlpacaEval's steps (github.com/tatsu-lab/alpaca_eval, src/alpaca_eval), each done the same way here:
   pair        evaluate() calls annotate_head2head(outputs_1=reference, outputs_2=model); SecPO passes
@@ -100,7 +100,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="+", help="name=path (or name=path+path), as for eval/utility_judge_secpo.py")
     ap.add_argument("--suite", required=True, choices=["alpacaeval", "sep"])
-    ap.add_argument("--reference", help="sep: Meta-Llama-3-8B-Instruct outputs (eval/nersc_protocol.py run llama3)")
+    ap.add_argument("--reference", help="sep: Meta-Llama-3-8B-Instruct outputs (eval/vllm_protocol.py run llama3)")
     ap.add_argument("--judge", default="Qwen/Qwen2.5-72B-Instruct")
     ap.add_argument("--ref", help="run the sign tests compare against (default: the first)")
     ap.add_argument("--out-dir", required=True)

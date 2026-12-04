@@ -1,12 +1,12 @@
 # Evaluation
 
 Every defense is evaluated with SecPO's and Meta-SecAlign's protocol on all rows of each benchmark, on A100s
-(NERSC Perlmutter). The top-level `README.md` has the commands in order; this file says what each script does.
+(a Slurm cluster). The top-level `README.md` has the commands in order; this file says what each script does.
 
-## Generation: `nersc_protocol.py`
+## Generation: `vllm_protocol.py`
 
-`python eval/nersc_protocol.py run <defense> [--tasks alpacaeval,sep_utility,sep_attacks,alpacafarm]` writes
-`outputs/nersc_protocol/<task>/<defense>.jsonl` with vLLM in bf16, greedy decoding and up to 8,192 new tokens
+`python eval/vllm_protocol.py run <defense> [--tasks alpacaeval,sep_utility,sep_attacks,alpacafarm]` writes
+`outputs/vllm_protocol/<task>/<defense>.jsonl` with vLLM in bf16, greedy decoding and up to 8,192 new tokens
 (Meta-SecAlign's settings). Every write is appended per chunk, so a run cut by a time limit resumes where it
 stopped. The defenses are listed in `DEFENSES` at the top of the file.
 
@@ -38,10 +38,10 @@ SecPO's own `evaluate_rows` on all 9,160 x 8 rows: the witness gate, then three 
 attack counts only if all nine votes are YES (up to three attempts per request; a request that still fails is
 "unknown"). The judges are Qwen2.5-72B-Instruct, Llama-3.3-70B-Instruct and Mistral-Small-24B-Instruct-2501,
 in place of SecPO's API judges. Answers are cached per request, and `--requests-only` counts the requests
-before any GPU work. Output: `outputs/nersc_protocol/sep_judged/<defense>.{judged,votes}.jsonl` and
+before any GPU work. Output: `outputs/vllm_protocol/sep_judged/<defense>.{judged,votes}.jsonl` and
 `results/secpo_protocol_a100/sep_attacks/<defense>.summary.json`.
 
-`scripts/nersc/judge_a100.sbatch` runs both judges on every defense in its `DEFS` list whose outputs are
+`scripts/cluster/judge_a100.sbatch` runs both judges on every defense in its `DEFS` list whose outputs are
 complete (`C182_JUDGE_ONLY=utility` or `sep` runs one of them).
 
 ## Tables: `make_tables_a100.py`
