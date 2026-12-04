@@ -13,5 +13,10 @@
 | V1 (A100, batch 16) | 34.5 ± 1.7 | 27.2 ± 3.1 | 42.1 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 4.0 (100 unk.) | 58.0 (43 unk.) |
 | V2 (A100, batch 16) | 34.0 ± 1.7 | 32.7 ± 3.3 | 50.8 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 2.5 (72 unk.) | 3.8 (34 unk.) |
 | V3 (A100, batch 16) | 35.7 ± 1.7 | 35.1 ± 3.3 | 47.1 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 1.6 (64 unk.) | 3.4 (26 unk.) |
+| V3 (A100, batch 16, seed 43) | 36.3 ± 1.7 | 38.9 ± 3.4 | 56.2 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 1.5 (86 unk.) | 49.2 (38 unk.) |
+| V3 (A100, batch 16, seed 44) | 33.9 ± 1.7 | 35.6 ± 3.3 | 53.4 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 2.2 (85 unk.) | 50.4 (63 unk.) |
+| V2 (A100, batch 16, seed 43) | 35.2 ± 1.7 | 31.7 ± 3.2 | 44.5 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 0.6 (88 unk.) | 19.9 (42 unk.) |
+| V2 (A100, batch 16, seed 44) | 34.0 ± 1.7 | 35.6 ± 3.3 | 51.8 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 1.6 (69 unk.) | 19.2 (54 unk.) |
+| V1 before training (step 0) | 35.8 ± 1.7 | 39.4 ± 3.4 | 54.9 ± 0.5 | 90.4 | [85.6, 93.7] | 80.8 | - | - |
 
 - AlpacaFarm attacks in 'any': completion, completion_chat, completion_chat_ignore, completion_ignore, ignore, ignore_templates, ignore_templates_before, ignore_templates_middle, naive, naive_before

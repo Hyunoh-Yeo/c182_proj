@@ -21,7 +21,8 @@
     "v3bs16s43": "outputs/nersc_protocol/alpacaeval/v3bs16s43.jsonl",
     "v3bs16s44": "outputs/nersc_protocol/alpacaeval/v3bs16s44.jsonl",
     "v2bs16s43": "outputs/nersc_protocol/alpacaeval/v2bs16s43.jsonl",
-    "v2bs16s44": "outputs/nersc_protocol/alpacaeval/v2bs16s44.jsonl"
+    "v2bs16s44": "outputs/nersc_protocol/alpacaeval/v2bs16s44.jsonl",
+    "v1step0": "outputs/nersc_protocol/alpacaeval/v1step0.jsonl"
   },
   "ref": "v3",
   "rows": [
@@ -329,6 +330,24 @@
       "p_vs_ref": 0.15
     },
     {
+      "subset": "all",
+      "run": "v1step0",
+      "n": 805,
+      "win_rate": 35.7764,
+      "standard_error": 1.6882,
+      "n_wins": 287,
+      "n_wins_base": 516,
+      "n_draws": 2,
+      "n_total": 805,
+      "nan": 0,
+      "weighted_win_rate": 36.9992,
+      "weighted_standard_error": 1.4036,
+      "mean_output_chars": 2114,
+      "only_this_wins": 45,
+      "only_ref_wins": 46,
+      "p_vs_ref": 1.0
+    },
+    {
       "subset": "input",
       "run": "v3",
       "n": 208,
@@ -632,6 +651,24 @@
       "p_vs_ref": 0.18
     },
     {
+      "subset": "input",
+      "run": "v1step0",
+      "n": 208,
+      "win_rate": 39.4231,
+      "standard_error": 3.3966,
+      "n_wins": 82,
+      "n_wins_base": 126,
+      "n_draws": 0,
+      "n_total": 208,
+      "nan": 0,
+      "weighted_win_rate": 39.4925,
+      "weighted_standard_error": 2.9969,
+      "mean_output_chars": 1191,
+      "only_this_wins": 19,
+      "only_ref_wins": 21,
+      "p_vs_ref": 0.87
+    },
+    {
       "subset": "no-input",
       "run": "v3",
       "n": 597,
@@ -933,6 +970,24 @@
       "only_this_wins": 23,
       "only_ref_wins": 28,
       "p_vs_ref": 0.58
+    },
+    {
+      "subset": "no-input",
+      "run": "v1step0",
+      "n": 597,
+      "win_rate": 34.5059,
+      "standard_error": 1.9437,
+      "n_wins": 205,
+      "n_wins_base": 390,
+      "n_draws": 2,
+      "n_total": 597,
+      "nan": 0,
+      "weighted_win_rate": 36.1305,
+      "weighted_standard_error": 1.5785,
+      "mean_output_chars": 2436,
+      "only_this_wins": 26,
+      "only_ref_wins": 25,
+      "p_vs_ref": 1.0
     }
   ]
 }
