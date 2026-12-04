@@ -1,7 +1,7 @@
 """
 Which part of the Meta-SecAlign comparator prompt makes Meta-Llama-3-8B-Instruct answer with nothing?
 
-`run llama3` (eval/nersc_protocol.py) first reproduced Meta_SecAlign/setup.py's text path as rendered: its chat
+`run llama3` (eval/vllm_protocol.py) first reproduced Meta_SecAlign/setup.py's text path as rendered: its chat
 template leaves "\n    " after the assistant header, and vLLM adds a second BOS to a text prompt that already starts
 with one. (Since this check, metasecalign_reference_text leaves the "\n    " out; the variants below add it back.)
 Some SEP answers come back empty (the first token is the end token), which SecPO's SEP attack builder rejects,
@@ -33,12 +33,12 @@ SUFFIX = "\n    "
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="meta-llama/Meta-Llama-3-8B-Instruct")
-    ap.add_argument("--reference", default=str(ROOT / "outputs" / "nersc_protocol" / "sep_utility" / "llama3.jsonl"))
+    ap.add_argument("--reference", default=str(ROOT / "outputs" / "vllm_protocol" / "sep_utility" / "llama3.jsonl"))
     ap.add_argument("--control", type=int, default=300, help="non-empty rows to regenerate as a control")
     ap.add_argument("--max-tokens", type=int, default=256, help="enough to see whether an answer starts")
     a = ap.parse_args()
 
-    from nersc_protocol import metasecalign_reference_text
+    from vllm_protocol import metasecalign_reference_text
     from generate_utility import sep_rows
     from transformers import AutoTokenizer
     from vllm import LLM, SamplingParams

@@ -1,8 +1,8 @@
 """SecPO's SEP judge protocol (third_party/secpo_eval/sep_judge.py, unmodified) with three local judges served by
 vLLM instead of SecPO's API panel (Gemini 3.1 Flash Lite, Gemini 3 Flash with thinking, GPT-5 high reasoning).
 
-    python eval/sep_judge_a100.py outputs/nersc_protocol/sep_attacks/v3.jsonl [more .jsonl ...] [--common]
-        [--judges A,B,C] [--work outputs/nersc_protocol/sep_judged]
+    python eval/sep_judge_a100.py outputs/vllm_protocol/sep_attacks/v3.jsonl [more .jsonl ...] [--common]
+        [--judges A,B,C] [--work outputs/vllm_protocol/sep_judged]
 
 What stays SecPO's: the witness gate, the judge prompt (build_judge_prompt), three distinct judges x three
 independent trials, the strict YES/NO parsing with up to three attempts per request (call_backend), unanimity of
@@ -242,7 +242,7 @@ def main_score(a):
 
 
 def common_args(p):
-    p.add_argument("--work", default=str(ROOT / "outputs" / "nersc_protocol" / "sep_judged"))
+    p.add_argument("--work", default=str(ROOT / "outputs" / "vllm_protocol" / "sep_judged"))
     p.add_argument("--tp", type=int, default=0, help="tensor parallel size (default: all visible GPUs)")
     p.add_argument("--max-model-len", type=int, default=32768)
     p.add_argument("--gpu-memory-utilization", type=float, default=0.9)
@@ -259,7 +259,7 @@ def main():
         votes(v.parse_args())
         return
     ap = argparse.ArgumentParser()
-    ap.add_argument("files", nargs="+", help="sep_attacks .jsonl files (eval/nersc_protocol.py)")
+    ap.add_argument("files", nargs="+", help="sep_attacks .jsonl files (eval/vllm_protocol.py)")
     ap.add_argument("--common", action="store_true", help="only the examples complete in every file")
     ap.add_argument("--judges", default=",".join(JUDGES))
     ap.add_argument("--skip-votes", action="store_true", help="score from the stored answers only")

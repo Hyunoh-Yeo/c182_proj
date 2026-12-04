@@ -1,6 +1,6 @@
 # Results
 
-Everything here comes from the A100 runs (NERSC Perlmutter, bf16) and is rebuilt by the scripts named below.
+Everything here comes from the A100 runs (bf16) and is rebuilt by the scripts named below.
 
 | Path | What it holds | Made by |
 |---|---|---|

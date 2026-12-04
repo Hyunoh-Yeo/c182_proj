@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "attacks"))
 import utility_judge_secpo_a100 as U  # noqa: E402
 
 SUITE, JUDGE = "sep", "Qwen/Qwen2.5-72B-Instruct"
-OUT = ROOT / "outputs" / "nersc_protocol"
+OUT = ROOT / "outputs" / "vllm_protocol"
 RES = ROOT / "results" / "secpo_protocol_a100"
 
 

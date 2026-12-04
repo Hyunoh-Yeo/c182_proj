@@ -1,11 +1,11 @@
 #!/bin/bash
-# One-time setup on Perlmutter, from the repo root on a login node:
-#     bash scripts/nersc/setup.sh
+# One-time setup on the cluster, from the repo root on a login node:
+#     bash scripts/cluster/setup.sh
 # Makes a virtual environment in $SCRATCH with vLLM and the pinned libraries, and fetches defensivetokens.json.
 # Hugging Face access: accept the licenses of meta-llama/Llama-3.1-8B-Instruct, meta-llama/Meta-Llama-3-8B-Instruct
 # and Sizhe-Chen/Llama-3.1-8B-Instruct-SecPO on the website, then `hf auth login` (or export HF_TOKEN) once.
 set -euo pipefail
-source scripts/nersc/env.sh --no-activate
+source scripts/cluster/env.sh --no-activate
 python -m venv "$C182_VENV"
 source "$C182_VENV/bin/activate"
 pip install --upgrade pip

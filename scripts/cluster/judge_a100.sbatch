@@ -1,6 +1,6 @@
 #!/bin/bash
 # All judging of the SecPO-protocol outputs with local judges, on one 4 x A100 80GB node, from the repo root:
-#     sbatch -A <your GPU account> scripts/nersc/judge_a100.sbatch
+#     sbatch -A <your GPU account> scripts/cluster/judge_a100.sbatch
 # 1. AlpacaEval utility and 2. SEP utility: eval/utility_judge_secpo_a100.py, judge Qwen/Qwen2.5-72B-Instruct
 # 3. SEP attacks: eval/sep_judge_a100.py, SecPO's 3 judges x 3 trials with Qwen2.5-72B, Llama-3.3-70B and
 #    Mistral-Small-24B (Llama-3.3-70B-Instruct is gated: request access on Hugging Face first)
@@ -13,12 +13,12 @@
 #SBATCH -N 1
 #SBATCH -G 4
 #SBATCH -t 12:00:00
-#SBATCH -o nersc_judge_%j.out
+#SBATCH -o slurm_judge_%j.out
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
-source scripts/nersc/env.sh
+source scripts/cluster/env.sh
 nvidia-smi --query-gpu=index,name,memory.total --format=csv
-OUT=outputs/nersc_protocol
+OUT=outputs/vllm_protocol
 RES=results/secpo_protocol_a100
 DEFS="v3 secpo nodelims v1 v2 undefended defensivetoken v3a100 v2a100 v1a100 v3bs16 v2bs16 v1bs16 v3bs16s43 v3bs16s44 v2bs16s43 v2bs16s44 v1step0 v1bs16s43 v1bs16s44 v1step0s43 v1step0s44"
 # A defense still generating has a partial file; judging it would shrink every defense to the samples that
