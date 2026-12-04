@@ -1,24 +1,27 @@
 # Paper
 
-Regenerate every figure and table from files already in the repo (no GPU, no model download):
+`main.tex` and `refs.bib` are the final report. The course requires the NIPS 2015 style: on Overleaf, make a
+Blank Project and upload `main.tex`, `refs.bib`, `figures/` and `nips15submit_e.sty`
+(from http://media.nips.cc/Conferences/2015/Styles/nips15submit_e.sty). `\nipsfinalcopy` in `main.tex` prints
+author names; comment it out for an anonymous version.
 
-```
-python paper/make_figures.py
-```
+## Figures
 
-Inputs: `results/attacks/*.jsonl` (AlpacaFarm, data filter on), `additional/nofilter/*.jsonl` (filter off,
-including the step-300/600 checkpoints), `results/sep/*.csv` and `checkpoints/insert_n2_lr0.1_ga16/log.jsonl`.
-Outputs: `paper/figures/{method,asr,training,norms}.pdf`, `paper/tables/{per_attack,sep,filter}.tex`.
+Every figure is made from files in the repository, without a GPU (see the top-level `README.md` for the release
+that holds the model outputs):
 
-`python paper/make_tradeoff.py` makes `paper/figures/tradeoff.pdf` and `paper/tables/tradeoff.tex`, the
-security vs. utility comparison of V1, V2 and V3 (not in the V1 draft). See `results/tradeoff/README.md`.
+| Figure | File | Made by |
+|---|---|---|
+| 1 (prompt layouts) | `figures/method_variants.pdf` | `python paper/make_method_variants.py` |
+| 2 (training and held-out curves) | `figures/curves_a100.pdf` | `python paper/make_curves_a100.py` |
+| 3 (embedding norms) | `figures/norms_a100.pdf` | `python paper/make_curves_a100.py` |
+| 4 (development sweep) | `figures/sweep.pdf` | `git checkout 609c51c -- results/sweep && python paper/make_sweep_figure.py` |
 
-## Compiling
+The numbers in the tables come from `results/secpo_protocol_a100/tables.md` (`eval/make_tables_a100.py`) and
+`results/secpo_protocol_a100/paired_tests.md` (`eval/paired_tests_a100.py`); the top-level `README.md` maps
+each table to its file.
 
-The course requires the NIPS 2015 style. On Overleaf, make a Blank Project and upload `main.tex`,
-`refs.bib`, `figures/`, `tables/` and `nips15submit_e.sty`
-(from http://media.nips.cc/Conferences/2015/Styles/nips15submit_e.sty). `\nipsfinalcopy` in `main.tex`
-prints author names; comment it out for an anonymous version.
+## First draft
 
-Orange `[In progress: ...]` and red `[TODO: ...]` markers show what is unfinished. Each TODO names who
-it is for.
+`draft_final.tex`, `make_figures.py`, `make_tradeoff.py`, `tables/` and the other files in `figures/` belong to
+the first draft (laptop runs in 4-bit). Their inputs are in the repository's history up to commit `609c51c`.
