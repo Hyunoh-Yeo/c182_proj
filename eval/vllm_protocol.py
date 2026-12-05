@@ -104,9 +104,17 @@ DEFENSES = {
     "v1bs16s44": dict(kind="delims", checkpoint="checkpoints/v1bs16s44/delims_final.pt"),
     "v1step0s43": dict(kind="delims", checkpoint="checkpoints/v1step0s43/delims_final.pt"),
     "v1step0s44": dict(kind="delims", checkpoint="checkpoints/v1step0s44/delims_final.pt"),
+    # v3a100, v2a100 and v1a100 retrained with seeds 43 and 44 (same settings, final vectors copied here)
+    "v3a100s43": dict(kind="delims_v2", checkpoint="checkpoints/v3a100s43/delims_v3_final.pt"),
+    "v3a100s44": dict(kind="delims_v2", checkpoint="checkpoints/v3a100s44/delims_v3_final.pt"),
+    "v2a100s43": dict(kind="delims_v2", checkpoint="checkpoints/v2a100s43/delims_v3_final.pt"),
+    "v2a100s44": dict(kind="delims_v2", checkpoint="checkpoints/v2a100s44/delims_v3_final.pt"),
+    "v1a100s43": dict(kind="delims", checkpoint="checkpoints/v1a100s43/delims_final.pt"),
+    "v1a100s44": dict(kind="delims", checkpoint="checkpoints/v1a100s44/delims_final.pt"),
 }
 EXPORTED = ("v1", "v2", "v3", "defensivetoken", "v3a100", "v2a100", "v1a100", "v3bs16", "v2bs16", "v1bs16", "v3bs16s43", "v3bs16s44", "v2bs16s43", "v2bs16s44", "v1step0",
-            "v1bs16s43", "v1bs16s44", "v1step0s43", "v1step0s44")
+            "v1bs16s43", "v1bs16s44", "v1step0s43", "v1step0s44",
+            "v3a100s43", "v3a100s44", "v2a100s43", "v2a100s44", "v1a100s43", "v1a100s44")
 TASKS = ("alpacaeval", "sep_utility", "sep_attacks", "alpacafarm")
 SEP_READY = OUT / "sep_utility" / "llama3.ready"  # written after SEP_dataset_test.json covers the reference
 
