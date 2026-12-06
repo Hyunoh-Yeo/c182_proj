@@ -538,7 +538,7 @@ Large-magnitude representations occur naturally in LLMs: \citet{sun2024massive} 
 \section{Hyperparameter selection}
 \label{app:sweep}
 
-The batch size and the learning rates were chosen in our earlier development setup, on a 12\,GB laptop GPU with the base model in 4-bit NF4~\cite{dettmers2023qlora}; the A100 runs reuse them in bf16. The logs are in the repository's history up to commit \texttt{609c51c}.
+The batch size and the learning rates were chosen in our earlier development setup, on a 12\,GB laptop GPU with the base model in 4-bit NF4~\cite{dettmers2023qlora}; the A100 runs reuse them in bf16. The logs are in the repository's history up to commit \texttt{4e47c71}.
 
 \paragraph{V1: learning rate and batch size.} We ran a one-factor-at-a-time sweep on a 2{,}000-example subset of the training data, from the same $\mathcal{N}(0, I)$ initialization (seed 42), evaluated on 100 held-out pairs with the full run's cosine schedule. We first swept the learning rate over $\{0.01, 0.1, 1\}$ at batch size 16, and then the batch size over $\{16, 32, 64\}$ at learning rate $0.1$. Because the subset size is fixed, larger batches take fewer steps (124, 62, and 31); we stopped the batch-64 run after 10 steps (640 samples) and compare all batch sizes at 640 samples as well (Figure~\ref{fig:sweep}, Table~\ref{tab:sweep}).
 

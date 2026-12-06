@@ -15,7 +15,7 @@ that holds the model outputs):
 | 1 (prompt layouts) | `figures/method_variants.pdf` | `python paper/make_method_variants.py` |
 | 2 (training and held-out curves) | `figures/curves_a100.pdf` | `python paper/make_curves_a100.py` |
 | 3 (embedding norms) | `figures/norms_a100.pdf` | `python paper/make_curves_a100.py` |
-| 4 (development sweep) | `figures/sweep.pdf` | `git checkout 609c51c -- results/sweep && python paper/make_sweep_figure.py` |
+| 4 (development sweep) | `figures/sweep.pdf` | `git checkout 4e47c71 -- results/sweep && python paper/make_sweep_figure.py` |
 
 The numbers in the tables come from `results/secpo_protocol_a100/tables.md` (`eval/make_tables_a100.py`) and
 `results/secpo_protocol_a100/paired_tests.md` (`eval/paired_tests_a100.py`); the top-level `README.md` maps
@@ -24,4 +24,4 @@ each table to its file.
 ## First draft
 
 `draft_final.tex`, `make_figures.py`, `make_tradeoff.py`, `tables/` and the other files in `figures/` belong to
-the first draft (laptop runs in 4-bit). Their inputs are in the repository's history up to commit `609c51c`.
+the first draft (laptop runs in 4-bit). Their inputs are in the repository's history up to commit `4e47c71`.

@@ -61,7 +61,7 @@ SHA-256 of the archive: `02c60cb8a1d00f60688fe51dcbb05cb2cd5357e6b6502b7b5764e55
 | Figures 2 and 3 | `paper/figures/curves_a100.pdf`, `norms_a100.pdf` | `paper/make_curves_a100.py` |
 | Tables 9 and 10 (Appendix I: KL-weight sweep and batch-256 learning-rate sweep) | `results/secpo_protocol_a100/sweeps/<run>/` | `python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps` (add `--variant v1` for V1) |
 | Appendix D (coded utility losses) | `results/secpo_protocol_a100/failures/` | `eval/utility_failures.py` |
-| Appendix I (development sweep), Table 8 and Figure 4 | `results/sweep/`, `results/sweep_v2/`, `results/sweep_v3/` at commit `609c51c` | `git checkout 609c51c -- results/sweep && python paper/make_sweep_figure.py` |
+| Appendix I (development sweep), Table 8 and Figure 4 | `results/sweep/`, `results/sweep_v2/`, `results/sweep_v3/` at commit `4e47c71` | `git checkout 4e47c71 -- results/sweep && python paper/make_sweep_figure.py` |
 
 The SEP attack generations and the full SEP judge records (about 19 GB) are not in the release. The SEP
 summaries and the per-row SEP outcomes that the tests need are committed in `results/secpo_protocol_a100/sep_attacks/`.
@@ -164,6 +164,6 @@ for w in 0.1, 0.3, 3 and 10 (0 and 1 are the V2 and V3 curve runs).
 | `paper/` | The paper source and the figure scripts. |
 
 The first versions of V1, V2 and V3 were trained on a laptop GPU with a 4-bit base model; they are no longer
-reported, and their results are in the git history up to commit `609c51c`. Their trainers stay because the A100
+reported, and their results are in the git history up to commit `4e47c71`. Their trainers stay because the A100
 trainers import from them, and `checkpoints/insert_n2_lr0.1_ga16/` stays because the no-delimiter baseline takes
 its token ids from it.
