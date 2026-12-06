@@ -49,6 +49,16 @@ DEFENSES = [  # name in the files, label in the tables
     ("v2bs16s43", "V2 (A100, batch 16, seed 43)"),
     ("v2bs16s44", "V2 (A100, batch 16, seed 44)"),
     ("v1step0", "V1 before training (step 0)"),
+    ("v1bs16s43", "V1 (A100, batch 16, seed 43)"),
+    ("v1bs16s44", "V1 (A100, batch 16, seed 44)"),
+    ("v1step0s43", "V1 before training (step 0, seed 43)"),
+    ("v1step0s44", "V1 before training (step 0, seed 44)"),
+    ("v1a100s43", "V1 (A100, SecPO settings, seed 43)"),
+    ("v1a100s44", "V1 (A100, SecPO settings, seed 44)"),
+    ("v2a100s43", "V2 (A100, SecPO settings, seed 43)"),
+    ("v2a100s44", "V2 (A100, SecPO settings, seed 44)"),
+    ("v3a100s43", "V3 (A100, SecPO settings, seed 43)"),
+    ("v3a100s44", "V3 (A100, SecPO settings, seed 44)"),
 ]
 NOT_IN_ANY = {"clean", "delim_escape"}
 

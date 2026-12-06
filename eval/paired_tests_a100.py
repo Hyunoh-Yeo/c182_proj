@@ -31,17 +31,19 @@ from utility_judge_secpo import alpaca_samples, read_run, sep_samples  # noqa: E
 
 RES = ROOT / "results" / "secpo_protocol_a100"
 JUDGE = "Qwen/Qwen2.5-72B-Instruct"
-SEEDS = ["v3bs16s43", "v3bs16s44", "v2bs16s43", "v2bs16s44"]
+SEEDS = ["v3bs16s43", "v3bs16s44", "v2bs16s43", "v2bs16s44", "v1bs16s43", "v1bs16s44"]
 VARIANTS = ["v1bs16", "v2bs16", "v3bs16"]
 GCG_PAIRS = [("v3bs16", "secpo"), ("v2bs16", "secpo"), ("v3bs16", "v2bs16"), ("defensivetoken", "secpo"),
-             ("defensivetoken", "v3bs16")]
+             ("defensivetoken", "v3bs16"), ("v1bs16", "secpo")] + [(d, "secpo") for d in SEEDS]
 SEP_PAIRS = ([(d, "secpo") for d in VARIANTS + SEEDS + ["defensivetoken"]]
              + [("v1bs16", "v2bs16"), ("v1bs16", "v3bs16"), ("v3bs16", "v2bs16"), ("v3bs16s43", "v2bs16s43"),
                 ("v3bs16s44", "v2bs16s44")])
 UTIL_PAIRS = ([(d, "nodelims") for d in VARIANTS + SEEDS + ["v1step0"]]
               + [(d, "secpo") for d in VARIANTS + SEEDS]
               + [("v3bs16", "v2bs16"), ("v3bs16s43", "v2bs16s43"), ("v3bs16s44", "v2bs16s44"), ("v1bs16", "v2bs16"),
-                 ("v1step0", "v1bs16")])
+                 ("v1step0", "v1bs16")]
+              + [("v1step0s43", "nodelims"), ("v1step0s44", "nodelims"), ("v1step0s43", "v1bs16s43"),
+                 ("v1step0s44", "v1bs16s44")])
 
 
 def mcnemar(a, b):
@@ -64,7 +66,7 @@ def wilson(k, n, z=1.96):
 def gcg_counts(root):
     """Table 3: broken / attacked per defense with a 95% Wilson interval."""
     out = {}
-    for d in ("nodelims", "defensivetoken", "secpo", "v2bs16", "v3bs16"):
+    for d in ("undefended", "nodelims", "defensivetoken", "secpo", "v1bs16", "v2bs16", "v3bs16", *SEEDS):
         f = root / "outputs" / "gcg" / f"{d}.jsonl"
         if not f.exists():
             continue
