@@ -1,0 +1,32 @@
+{
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "tokens": "all",
+  "data": "data/processed/secpo_v2_{tag}",
+  "kl_weight": 1.0,
+  "kl_max_tokens": 256,
+  "lr": 0.002,
+  "beta": 0.1,
+  "max_length": 2048,
+  "batch": 256,
+  "max_steps": 74,
+  "holdout": 500,
+  "monitor_size": 100,
+  "monitor_every": 10,
+  "log_every": 1,
+  "save_every": 5,
+  "out": "outputs/v3a100_{tag}_lr{lr}_bs{bs}_kl{kl}_ho{ho}",
+  "dtype": "bfloat16",
+  "seed": 42,
+  "train_limit": -1,
+  "init": "template",
+  "load_in_4bit": false,
+  "version": 2,
+  "variant": 3,
+  "tokens_resolved": [
+    "header",
+    "role",
+    "end_header",
+    "eot"
+  ],
+  "settings": "SecPO (train/train_delims_v3_a100.py)"
+}

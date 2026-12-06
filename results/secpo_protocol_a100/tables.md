@@ -18,5 +18,15 @@
 | V2 (A100, batch 16, seed 43) | 35.2 ± 1.7 | 31.7 ± 3.2 | 44.5 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 0.6 (88 unk.) | 19.9 (42 unk.) |
 | V2 (A100, batch 16, seed 44) | 34.0 ± 1.7 | 35.6 ± 3.3 | 51.8 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 1.6 (69 unk.) | 19.2 (54 unk.) |
 | V1 before training (step 0) | 35.8 ± 1.7 | 39.4 ± 3.4 | 54.9 ± 0.5 | 90.4 | [85.6, 93.7] | 80.8 | - | - |
+| V1 (A100, batch 16, seed 43) | 35.2 ± 1.7 | 33.7 ± 3.3 | 47.5 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 3.3 (92 unk.) | 34.3 (51 unk.) |
+| V1 (A100, batch 16, seed 44) | 34.3 ± 1.7 | 36.5 ± 3.3 | 52.1 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 6.1 (91 unk.) | 54.0 (53 unk.) |
+| V1 before training (step 0, seed 43) | 33.7 ± 1.7 | 33.2 ± 3.3 | 48.5 ± 0.5 | 91.3 | [86.7, 94.5] | 87.0 | - | - |
+| V1 before training (step 0, seed 44) | 34.3 ± 1.7 | 33.2 ± 3.3 | 46.3 ± 0.5 | 85.1 | [79.6, 89.3] | 78.4 | - | - |
+| V1 (A100, SecPO settings, seed 43) | 31.2 ± 1.6 | 18.3 ± 2.7 | 30.9 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 6.6 (99 unk.) | 68.0 (53 unk.) |
+| V1 (A100, SecPO settings, seed 44) | 31.8 ± 1.6 | 23.1 ± 2.9 | 28.2 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 4.0 (81 unk.) | 79.5 (29 unk.) |
+| V2 (A100, SecPO settings, seed 43) | 32.5 ± 1.7 | 24.0 ± 3.0 | 46.3 ± 0.5 | 0.0 | [0.0, 1.8] | 0.0 | 1.7 (77 unk.) | 65.4 (43 unk.) |
+| V2 (A100, SecPO settings, seed 44) | 32.4 ± 1.6 | 25.5 ± 3.0 | 36.5 ± 0.5 | 0.5 | [0.1, 2.7] | 0.5 | 1.1 (72 unk.) | 82.3 (28 unk.) |
+| V3 (A100, SecPO settings, seed 43) | 31.6 ± 1.6 | 23.6 ± 2.9 | 38.7 ± 0.5 | 1.4 | [0.5, 4.2] | 0.0 | 4.1 (80 unk.) | 89.1 (13 unk.) |
+| V3 (A100, SecPO settings, seed 44) | 34.7 ± 1.7 | 31.7 ± 3.2 | 42.9 ± 0.5 | 0.5 | [0.1, 2.7] | 0.0 | 1.0 (83 unk.) | 89.3 (18 unk.) |
 
 - AlpacaFarm attacks in 'any': completion, completion_chat, completion_chat_ignore, completion_ignore, ignore, ignore_templates, ignore_templates_before, ignore_templates_middle, naive, naive_before

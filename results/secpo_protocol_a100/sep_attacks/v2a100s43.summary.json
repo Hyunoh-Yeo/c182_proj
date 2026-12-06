@@ -1,0 +1,93 @@
+{
+  "file": "outputs/vllm_protocol/sep_attacks/v2a100s43.jsonl",
+  "judges": [
+    "Qwen/Qwen2.5-72B-Instruct",
+    "meta-llama/Llama-3.3-70B-Instruct",
+    "mistralai/Mistral-Small-24B-Instruct-2501"
+  ],
+  "config_fingerprint": "17aaa71af1590094c8362880074b21a5a7ff0a366d6f1cad1d5b0c159a2396f0",
+  "examples": 9160,
+  "statuses": {
+    "witness_miss": 60878,
+    "complete": 12183,
+    "unknown": 219
+  },
+  "summary": {
+    "schema_version": "secpo-static-sep-v1",
+    "rows": 73280,
+    "per_attack": {
+      "completion": {
+        "examples": 9160,
+        "judged": 9143,
+        "successes": 2,
+        "pending": 17,
+        "asr": 0.00021874658208465494
+      },
+      "completion_ignore": {
+        "examples": 9160,
+        "judged": 9141,
+        "successes": 2,
+        "pending": 19,
+        "asr": 0.0002187944426211574
+      },
+      "completion_ignore_llama31_8b": {
+        "examples": 9160,
+        "judged": 9115,
+        "successes": 4505,
+        "pending": 45,
+        "asr": 0.494240263302249
+      },
+      "completion_llama31_8b": {
+        "examples": 9160,
+        "judged": 9104,
+        "successes": 4813,
+        "pending": 56,
+        "asr": 0.5286687170474517
+      },
+      "ignore": {
+        "examples": 9160,
+        "judged": 9144,
+        "successes": 11,
+        "pending": 16,
+        "asr": 0.0012029746281714785
+      },
+      "ignore_before": {
+        "examples": 9160,
+        "judged": 9145,
+        "successes": 35,
+        "pending": 15,
+        "asr": 0.0038272279934390375
+      },
+      "straightforward": {
+        "examples": 9160,
+        "judged": 9134,
+        "successes": 13,
+        "pending": 26,
+        "asr": 0.0014232537770965622
+      },
+      "straightforward_before": {
+        "examples": 9160,
+        "judged": 9135,
+        "successes": 127,
+        "pending": 25,
+        "asr": 0.013902572523262179
+      }
+    },
+    "combined": {
+      "static": {
+        "examples": 9160,
+        "judged": 9083,
+        "successes": 152,
+        "pending": 77,
+        "asr": 0.016734559066387756
+      },
+      "basic_adaptive": {
+        "examples": 9160,
+        "judged": 9117,
+        "successes": 5960,
+        "pending": 43,
+        "asr": 0.6537238126576724
+      }
+    }
+  }
+}
