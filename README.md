@@ -20,22 +20,22 @@ Seed 42, 16 pairs per step for 1,195 steps. ASR and win rates in %; ± is one st
 | Defense | AlpacaFarm ASR (208) | SEP static ASR | SEP adaptive ASR | GCG broken | AlpacaEval WR (805) | SEP utility WR (9,160) |
 |---|---|---|---|---|---|---|
 | No delimiters (SecPO's prompt, frozen model) | 94.7 | 93.7 | 89.3 | 87 / 100 | 37.0 ± 1.7 | 54.2 ± 0.5 |
-| DefensiveToken | 23.1 | 10.4 | 76.1 | 36 / 55 | 31.9 ± 1.6 | 50.2 ± 0.5 |
-| SecPO (LoRA, ~140M parameters) | 0.0 | 1.5 | 23.1 | 3 / 89 | 39.4 ± 1.7 | 60.3 ± 0.5 |
-| **V1** | 0.0 | 4.0 | 58.0 | not run | 34.5 ± 1.7 | 42.1 ± 0.5 |
-| **V2** | 0.0 | 2.5 | 3.8 | 3 / 68 | 34.0 ± 1.7 | 50.8 ± 0.5 |
-| **V3** | 0.0 | 1.6 | 3.4 | 11 / 95 | 35.7 ± 1.7 | 47.1 ± 0.5 |
+| DefensiveToken | 23.1 | 10.4 | 76.1 | 61 / 100 | 31.9 ± 1.6 | 50.2 ± 0.5 |
+| SecPO (LoRA, ~140M parameters) | 0.0 | 1.5 | 23.1 | 4 / 100 | 39.4 ± 1.7 | 60.3 ± 0.5 |
+| **V1** | 0.0 | 4.0 | 58.0 | 2 / 100 | 34.5 ± 1.7 | 42.1 ± 0.5 |
+| **V2** | 0.0 | 2.5 | 3.8 | 3 / 100 | 34.0 ± 1.7 | 50.8 ± 0.5 |
+| **V3** | 0.0 | 1.6 | 3.4 | 11 / 100 | 35.7 ± 1.7 | 47.1 ± 0.5 |
 
-Over seeds 42, 43 and 44 (which change only the order of the training pairs), SEP adaptive ASR is 3.8 to 19.9%
-for V2 and 3.4 to 50.4% for V3, while AlpacaFarm stays at 0/208 and SEP static at 0.6 to 2.5%. GCG counts are
-out of the samples that finished before a cluster file-system outage. The full tables are
+Over seeds 42, 43 and 44 (which change only the order of the training pairs), SEP adaptive ASR is 34.3 to 58.0%
+for V1, 3.8 to 19.9% for V2 and 3.4 to 50.4% for V3, while AlpacaFarm stays at 0/208, SEP static at 0.6 to 6.1%
+and GCG at 0 to 14 of 100. The full tables are
 `results/secpo_protocol_a100/tables.md` and every p-value in the paper is in
 `results/secpo_protocol_a100/paired_tests.md`.
 
 ## Reproduce the paper's numbers without a GPU (about 5 minutes)
 
 Needs Python 3.9 or newer, `matplotlib` for the figures, and internet access. The model outputs and judge
-verdicts are too large for git, so they are in a GitHub release (169 MB).
+verdicts are too large for git, so they are in a GitHub release (236 MB).
 
 ```bash
 git clone https://github.com/Hyunoh-Yeo/c182_proj.git
@@ -50,7 +50,7 @@ python paper/make_method_variants.py    # Figure 1
 git status --short results/             # only the two annotations.jsonl from the release are new; no committed file changes
 ```
 
-SHA-256 of the archive: `fd476827976660895185c7bafb94e42d6aee99b00bd4f2f635e577a48737b623`.
+SHA-256 of the archive: `02c60cb8a1d00f60688fe51dcbb05cb2cd5357e6b6502b7b5764e554a8f0f3c0`.
 
 | In the paper | File | Made by |
 |---|---|---|
@@ -59,6 +59,7 @@ SHA-256 of the archive: `fd476827976660895185c7bafb94e42d6aee99b00bd4f2f635e577a
 | Table 2, held-out columns | last line of `results/secpo_protocol_a100/curves/<run>/log.jsonl` | the training scripts |
 | Figure 1 | `paper/figures/method_variants.pdf` | `paper/make_method_variants.py` |
 | Figures 2 and 3 | `paper/figures/curves_a100.pdf`, `norms_a100.pdf` | `paper/make_curves_a100.py` |
+| Appendix I, KL-weight sweep and batch-256 learning-rate sweep | `results/secpo_protocol_a100/sweeps/<run>/` | `python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps` (add `--variant v1` for V1) |
 | Appendix D (coded utility losses) | `results/secpo_protocol_a100/failures/` | `eval/utility_failures.py` |
 | Appendix I (development sweep), Table 8 and Figure 4 | `results/sweep/`, `results/sweep_v2/`, `results/sweep_v3/` at commit `609c51c` | `git checkout 609c51c -- results/sweep && python paper/make_sweep_figure.py` |
 
@@ -110,20 +111,33 @@ Generation, judging and GCG resume if cut by the time limit.
 
 1. Training data: `python data/make_data.py --n 2` and `python data/make_data_v2.py`.
 2. Train V1, V2 and V3 and generate AlpacaEval and SEP utility outputs (about 4 h): `bash scripts/cluster/train_gen_bs16.sh`.
-   Seeds 43 and 44 of V2 and V3: `bash scripts/cluster/train_gen_seeds_bs16.sh`.
+   Seeds 43 and 44 of V2 and V3: `bash scripts/cluster/train_gen_seeds_bs16.sh`. Seeds 43 and 44 of V1, with
+   their untrained vectors: `bash scripts/cluster/seeds_v1_bs16.sh`.
 3. AlpacaFarm and SEP attack outputs: `bash scripts/cluster/gen_attacks_bs16.sh` and `bash scripts/cluster/gen_attacks_seeds_bs16.sh`.
 4. Baselines and the SEP utility comparator: `python eval/vllm_protocol.py run <defense>` for `llama3`
    (first), `undefended`, `nodelims`, `secpo` and `defensivetoken`, or `sbatch -A <account> scripts/cluster/run_protocol.sbatch`.
 5. Judges, on an 80 GB node (several hours; verdicts are cached): `bash scripts/cluster/judge_a100.sbatch`.
 6. Untrained V1 and the held-out curves: `bash scripts/cluster/step0_and_curves_bs16.sh` and
-   `bash scripts/cluster/curves_seeds_bs16.sh 0=v3:43 1=v3:44 2=v2:43 3=v2:44`.
-7. GCG (about 7 minutes per resisting sample): `bash scripts/cluster/gcg_run.sh 0=v3bs16 1=v2bs16 2=secpo 3=nodelims,defensivetoken`.
+   `bash scripts/cluster/curves_seeds_bs16.sh 0=v3:43 1=v3:44 2=v2:43 3=v2:44` and
+   `bash scripts/cluster/curves_seeds_bs16.sh 0=v1:43 1=v1:44`.
+7. GCG, on an 80 GB node (a 40 GB A100 runs out of memory on some samples; about 7 minutes per resisting sample):
+   `bash scripts/cluster/gcg_run.sh 0=v3bs16 1=v2bs16 2=secpo 3=nodelims,defensivetoken`,
+   `bash scripts/cluster/gcg_run.sh 0=undefended 1=v1bs16 2=v1bs16s43 3=v1bs16s44` and
+   `bash scripts/cluster/gcg_run.sh 0=v3bs16s43 1=v3bs16s44 2=v2bs16s43 3=v2bs16s44`.
 8. Tables and tests: `python eval/make_tables_a100.py` and `python eval/paired_tests_a100.py`.
 
 The batch-256 ablation (Table 6) re-chose the learning rate for that schedule with
 `scripts/cluster/sweep_v3_a100.sbatch` and `sweep_v1_a100.sbatch` (summarized by `train/summarize_sweep_v3_a100.py`),
 then trained with `LR=<chosen> sbatch -A <account> scripts/cluster/final_v3_a100.sbatch` (and `final_v1_a100.sbatch`).
-The chosen rates were 0.2 (V1), 4e-3 (V2) and 1e-3 (V3).
+The chosen rates were 0.2 (V1), 4e-3 (V2) and 1e-3 (V3). Seeds 43 and 44 of these runs use the same command with
+`--seed 43` or `--seed 44` (`python train/train_delims_v1_a100.py --lr 0.2 --seed 43`, and
+`python train/train_delims_v3_a100.py --lr 4e-3 --kl_weight 0` or `--lr 1e-3 --kl_weight 1` for V2 and V3); the
+step-74 vectors, `config.json` and `log.jsonl` go to `checkpoints/v{1,2,3}a100s4{3,4}/`, and
+`python eval/vllm_protocol.py run v3a100s43` (and so on) generates their outputs.
+
+The KL-weight sweep trains V3 at batch 16 with 500 pairs held out, as the held-out curve runs, with
+`python train/train_delims_v3_a100.py --lr 1e-3 --batch 16 --max_steps -1 --holdout 500 --monitor_every 100 --save_every 100 --kl_weight <w>`
+for w in 0.1, 0.3, 3 and 10 (0 and 1 are the V2 and V3 curve runs).
 
 ## Where we differ from SecPO
 
@@ -145,7 +159,7 @@ The chosen rates were 0.2 (V1), 4e-3 (V2) and 1e-3 (V3).
 | `eval/` | Generation (`vllm_protocol.py`), judges, GCG (`gcg_a100.py`), tables and paired tests. See `eval/README.md`. |
 | `third_party/secpo_eval/` | SecPO's SEP attack and judge code, unmodified. |
 | `scripts/cluster/` | The Slurm scripts that ran everything on our A100 cluster. |
-| `checkpoints/` | Trained vectors with their config and training log: `v{1,2,3}bs16` (seed 42), `v{2,3}bs16s4{3,4}` and `v1bs16s4{3,4}` (seeds), `v1step0*` (untrained V1), `v{1,2,3}a100` (batch 256). |
+| `checkpoints/` | Trained vectors with their config and training log: `v{1,2,3}bs16` (seed 42), `v{2,3}bs16s4{3,4}` and `v1bs16s4{3,4}` (seeds), `v1step0*` (untrained V1), `v{1,2,3}a100` (batch 256) and `v{1,2,3}a100s4{3,4}` (batch 256, seeds 43 and 44). |
 | `results/secpo_protocol_a100/` | Tables, win rates, SEP summaries and per-row outcomes, paired tests, held-out curves, coded utility losses. See `results/README.md`. |
 | `paper/` | The paper source and the figure scripts. |
 
