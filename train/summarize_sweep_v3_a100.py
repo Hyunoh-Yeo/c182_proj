@@ -3,6 +3,10 @@ outputs/v3a100_*_ho500/, the scores on all 500 held-out pairs after the last ste
 
     python train/summarize_sweep_v3_a100.py [--kl 1]
     python train/summarize_sweep_v3_a100.py --variant v1     # V1 (scripts/cluster/sweep_v1_a100.sbatch); no KL term
+    python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps [--kl 1 | --variant v1]
+
+--root reads the copies in the repo (config.json and log.jsonl of every *_ho500 run) instead of the cluster's
+outputs/, so Tables 9 and 10 can be rebuilt without the cluster.
 
 heldout_beats_ref is the share of held-out pairs where the defended margin (chosen minus rejected log-prob on
 the attacked prompt) is at least the undefended margin on the clean prompt, SecPO's training goal. heldout_kl
@@ -18,9 +22,10 @@ import os
 ap = argparse.ArgumentParser()
 ap.add_argument("--kl", default=None, help="only runs with this KL weight")
 ap.add_argument("--variant", default="v3", choices=["v3", "v1"], help="v3 (V2 and V3 runs) or v1")
+ap.add_argument("--root", default="outputs", help="folder holding the run folders (default: outputs)")
 a = ap.parse_args()
 rows = []
-for d in sorted(glob.glob(f"outputs/{a.variant}a100_*_ho500")):
+for d in sorted(glob.glob(os.path.join(a.root, f"{a.variant}a100_*_ho500"))):
     cfg = json.load(open(os.path.join(d, "config.json")))
     if a.kl is not None and float(cfg.get("kl_weight", 0)) != float(a.kl):
         continue

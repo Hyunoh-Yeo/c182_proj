@@ -20,7 +20,7 @@ CURVES = ROOT / "results" / "secpo_protocol_a100" / "curves"
 FIG = ROOT / "paper" / "figures"
 # categorical slots 1-3 of the dataviz default palette, fixed per variant
 COLOR = {"V1": "#257de0", "V2": "#f47230", "V3": "#00b894"}
-RUNS = {"V1": ["v1bs16_ho500"],
+RUNS = {"V1": ["v1bs16_ho500", "v1bs16_ho500_s43", "v1bs16_ho500_s44"],
         "V2": ["v2bs16_ho500", "v2bs16_ho500_s43", "v2bs16_ho500_s44"],
         "V3": ["v3bs16_ho500", "v3bs16_ho500_s43", "v3bs16_ho500_s44"]}
 INK, MUTED, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
