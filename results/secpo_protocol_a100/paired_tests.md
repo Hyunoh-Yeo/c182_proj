@@ -1,4 +1,4 @@
-# GCG (Table 3)
+# GCG (Tables 1, 2 and 5)
 
 | defense | broken / attacked | ASR (%) | 95% Wilson CI |
 |---|---|---|---|

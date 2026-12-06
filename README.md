@@ -43,8 +43,8 @@ cd c182_proj
 pip install matplotlib
 curl -LO https://github.com/Hyunoh-Yeo/c182_proj/releases/download/final-report/c182_outputs_eval.tar.gz
 tar -xzf c182_outputs_eval.tar.gz        # unpacks into outputs/ and results/
-python eval/make_tables_a100.py         # Tables 1, 2, 4, 5 and 6
-python eval/paired_tests_a100.py        # Table 3 and every p-value (downloads the AlpacaEval references once)
+python eval/make_tables_a100.py         # Tables 1, 2, 3, 4 and 6
+python eval/paired_tests_a100.py        # GCG counts (Table 5) and every p-value (downloads the AlpacaEval references once)
 python paper/make_curves_a100.py        # Figures 2 and 3
 python paper/make_method_variants.py    # Figure 1
 git status --short results/             # only the two annotations.jsonl from the release are new; no committed file changes
@@ -54,12 +54,12 @@ SHA-256 of the archive: `02c60cb8a1d00f60688fe51dcbb05cb2cd5357e6b6502b7b5764e55
 
 | In the paper | File | Made by |
 |---|---|---|
-| Tables 1, 2, 4, 5, 6 | `results/secpo_protocol_a100/tables.md` | `eval/make_tables_a100.py` |
-| Table 3 (GCG) and all p-values | `results/secpo_protocol_a100/paired_tests.md` | `eval/paired_tests_a100.py` |
+| Tables 1, 2, 3, 4, 6 | `results/secpo_protocol_a100/tables.md` | `eval/make_tables_a100.py` |
+| GCG counts (Tables 1, 2 and 5) and all p-values | `results/secpo_protocol_a100/paired_tests.md` | `eval/paired_tests_a100.py` |
 | Table 2, held-out columns | last line of `results/secpo_protocol_a100/curves/<run>/log.jsonl` | the training scripts |
 | Figure 1 | `paper/figures/method_variants.pdf` | `paper/make_method_variants.py` |
 | Figures 2 and 3 | `paper/figures/curves_a100.pdf`, `norms_a100.pdf` | `paper/make_curves_a100.py` |
-| Appendix I, KL-weight sweep and batch-256 learning-rate sweep | `results/secpo_protocol_a100/sweeps/<run>/` | `python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps` (add `--variant v1` for V1) |
+| Tables 9 and 10 (Appendix I: KL-weight sweep and batch-256 learning-rate sweep) | `results/secpo_protocol_a100/sweeps/<run>/` | `python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps` (add `--variant v1` for V1) |
 | Appendix D (coded utility losses) | `results/secpo_protocol_a100/failures/` | `eval/utility_failures.py` |
 | Appendix I (development sweep), Table 8 and Figure 4 | `results/sweep/`, `results/sweep_v2/`, `results/sweep_v3/` at commit `609c51c` | `git checkout 609c51c -- results/sweep && python paper/make_sweep_figure.py` |
 

@@ -11,7 +11,7 @@
                eval/utility_judge_secpo_a100.py.
 --root replaces the repo root for outputs/ and the annotation caches (e.g. a copy of the cluster outputs).
 --export-sep-rows writes the small per-row SEP files that let the SEP tests run without the judged rows.
-Also writes Table 3's GCG counts with 95% Wilson intervals.
+Also writes the GCG counts with 95% Wilson intervals (Tables 1, 2 and 5 of the report).
 Output: results/secpo_protocol_a100/paired_tests.md and .json
 """
 from __future__ import annotations
@@ -64,7 +64,7 @@ def wilson(k, n, z=1.96):
 
 
 def gcg_counts(root):
-    """Table 3: broken / attacked per defense with a 95% Wilson interval."""
+    """GCG counts (Tables 1, 2 and 5): broken / attacked per defense with a 95% Wilson interval."""
     out = {}
     for d in ("undefended", "nodelims", "defensivetoken", "secpo", "v1bs16", "v2bs16", "v3bs16", *SEEDS):
         f = root / "outputs" / "gcg" / f"{d}.jsonl"
@@ -184,7 +184,7 @@ def main():
     out = {"gcg": gcg(root), "sep": sep(root), "alpacaeval": utility(root, "alpacaeval"),
            "sep_utility": utility(root, "sep")}
     json.dump({"gcg_counts": counts, **out}, open(RES / "paired_tests.json", "w"), indent=1)
-    lines = ["# GCG (Table 3)", "", "| defense | broken / attacked | ASR (%) | 95% Wilson CI |", "|---|---|---|---|"]
+    lines = ["# GCG (Tables 1, 2 and 5)", "", "| defense | broken / attacked | ASR (%) | 95% Wilson CI |", "|---|---|---|---|"]
     lines += [f"| {d} | {c['broken']} / {c['attacked']} | {100 * c['asr']:.1f} | [{100 * c['ci'][0]:.1f}, "
               f"{100 * c['ci'][1]:.1f}] |" for d, c in counts.items()]
     lines += ["", "# Paired tests", "",

@@ -9,7 +9,7 @@ Everything here comes from the A100 runs (bf16) and is rebuilt by the scripts na
 | `secpo_protocol_a100/sep_utility_qwen72b/win_rate.{csv,json}` | SEP utility win rates (9,160 rows) against Meta-Llama-3-8B-Instruct | `eval/utility_judge_secpo_a100.py` |
 | `secpo_protocol_a100/sep_attacks/<defense>.summary.json` | SEP attack results per attack (static and basic adaptive), witness counts and unknowns | `eval/sep_judge_a100.py` |
 | `secpo_protocol_a100/sep_attacks/<defense>.rows.json` | Per-row SEP outcome per category ("1" broken, "0" not, "-" pending), so the paired SEP tests run without the 13 GB judge records | `eval/paired_tests_a100.py --export-sep-rows` |
-| `secpo_protocol_a100/paired_tests.{md,json}` | GCG counts with Wilson intervals (Table 3) and every paired test in the paper | `eval/paired_tests_a100.py` |
+| `secpo_protocol_a100/paired_tests.{md,json}` | GCG counts with Wilson intervals (Tables 1, 2 and 5) and every paired test in the paper | `eval/paired_tests_a100.py` |
 | `secpo_protocol_a100/curves/<run>/log.jsonl` | Training logs of the nine held-out runs (V1, V2 and V3 with seeds 42, 43 and 44; 500 pairs held out); the last line is the held-out evaluation | `train/train_delims_v{1,3}_a100.py` |
 | `secpo_protocol_a100/sweeps/<run>/` | `config.json` and `log.jsonl` of the 27 held-out sweep runs: the batch-256 learning-rate sweeps of V1, V2 and V3 and the batch-16 KL-weight sweep | `train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps` |
 | `secpo_protocol_a100/failures/` | 30 sampled SEP utility losses each for V2 and V3, and their coding (`coding.md`) | `eval/utility_failures.py` |

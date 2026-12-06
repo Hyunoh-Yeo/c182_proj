@@ -46,7 +46,7 @@
 \maketitle
 
 \begin{abstract}
-Prompt injection hides misleading instructions inside untrusted data (a web page, an email, a tool output) that override the instruction an LLM agent was given and make it malfunction. While the strongest current defenses fine-tune the model's weights with preference optimization on simulated injections, we ask whether the model can learn to resist prompt injection comparably if the model and the trusted instruction stay frozen and only a few input embeddings at the boundary of the untrusted data are trainable. We train these embeddings on Llama-3.1-8B-Instruct with SecPO's training data and loss, in three variants: two new delimiter vectors around the data (V1), the four chat-template tokens that already surround it (V2), and V2 with a KL term toward the base model (V3), 8,192 to 16,384 numbers in total. On 208 AlpacaFarm samples under 10 attacks, no sample is broken with any variant (0/208, 95\% CI 0--1.8\%), against 94.7\% for the same prompt without the trained embeddings, and on the static attacks of the SEP benchmark the variants reach 1.6--4.0\%, against 1.5\% for SecPO. However, on SEP's adaptive completion attacks, V2 stays below SecPO's 23.1\% in all three training seeds (3.8--19.9\%) while V3 ranges from 3.4\% to 50.4\% across seeds that differ only in the order of the training data, and a GCG suffix optimized inside the data breaks V3 on 11 of 95 samples, against 3 of 89 for SecPO. The embeddings also cost utility on benign inputs, where the SEP utility win rate of V1 and V2 is 42.1--51.8\% against 54.2\% without them, and an untrained control shows that this cost comes from training and not from the extra vectors.
+Prompt injection hides misleading instructions inside untrusted data (a web page, an email, a tool output) that override the instruction an LLM agent was given and make it malfunction. While the strongest current defenses fine-tune the model's weights with preference optimization on simulated injections, we ask whether the model can learn to resist prompt injection comparably if the model and the trusted instruction stay frozen and only a few input embeddings at the boundary of the untrusted data are trainable. We train these embeddings on Llama-3.1-8B-Instruct with SecPO's training data and loss, in three variants: two new delimiter vectors around the data (V1), the four chat-template tokens that already surround it (V2), and V2 with a KL term toward the base model (V3), 8,192 to 16,384 numbers in total. On 208 AlpacaFarm samples under 10 attacks, no sample is broken with any variant (0/208, 95\% CI 0--1.8\%), against 94.7\% for the same prompt without the trained embeddings, and on the static attacks of the SEP benchmark the variants reach 0.6--6.1\% across three training seeds, against 1.5\% for SecPO. However, on SEP's adaptive completion attacks, V2 stays below SecPO's 23.1\% in all three training seeds (3.8--19.9\%) while V3 ranges from 3.4\% to 50.4\% across seeds that differ only in the order of the training data, and a GCG suffix optimized inside the data breaks V3 on 4 to 14 of 100 samples depending on the seed, against 4 for SecPO, while V1 (0--2) and V2 (2--6) are not significantly different from SecPO. The embeddings also cost utility on benign inputs, where the SEP utility win rate of V1 and V2 is 42.1--52.1\% against 54.2\% without them, and an untrained control shows that V1's random vectors alone can cost as much utility as training, depending on the draw.
 \end{abstract}
 
 % =====================================================================================
@@ -66,11 +66,11 @@ In this project, we isolate the parameterization. Using SecPO's training data an
   \item How robust is the result to adaptive attacks and to an optimization attack, and how much does it depend on the training seed? (\S\ref{sec:res_adaptive}, \S\ref{sec:res_gcg})
   \item What does it cost in utility for benign inputs, and where does the cost come from? (\S\ref{sec:res_utility}, \S\ref{sec:res_training})
 \end{enumerate}
-For the first question, we hypothesized that boundary embeddings would come close to SecPO. When the model and trusted instruction are frozen, training can only change how the boundary around the untrusted data is represented, and this boundary is exactly where an injection has to act. Therefore, we expected that SecPO's objective could be satisfied through the boundary alone. For the second question, we expected V2 to cost less utility than V1, because V2 starts exactly at the undefended prompt while V1 starts from random vectors about 95 times the norm of ordinary embeddings, and we expected V3's KL term to lower the cost further. For the third question, we expected the variants to be weaker than SecPO, since SecPO adapts about 140M parameters and generates its training injections adversarially. For the fourth question, we expected a small cost that comes from training and not from inserting vectors, which we test with the untrained V1. The first and fourth hypotheses held. The second held for V2 against V1 but only partly for V3, whose KL term raised utility on average over seeds and not in every seed. The third held for V3 and under GCG, but not for V2 on SEP's adaptive attacks, where V2 stayed below SecPO in every seed, and robustness depended on the training seed far more than we expected.
+For the first question, we hypothesized that boundary embeddings would come close to SecPO. When the model and trusted instruction are frozen, training can only change how the boundary around the untrusted data is represented, and this boundary is exactly where an injection has to act. Therefore, we expected that SecPO's objective could be satisfied through the boundary alone. For the second question, we expected V2 to cost less utility than V1, because V2 starts exactly at the undefended prompt while V1 starts from random vectors about 95 times the norm of ordinary embeddings, and we expected V3's KL term to lower the cost further. For the third question, we expected the variants to be weaker than SecPO, since SecPO adapts about 140M parameters and generates its training injections adversarially. For the fourth question, we expected a small cost that comes from training and not from inserting vectors, which we test with the untrained V1. The first hypothesis held. The second held only for seed 42, where V2 cost less utility than V1, and not for seeds 43 and 44; V3's KL term raised utility on average over seeds and not in every seed. The third held on SEP's adaptive attacks for V1 in every seed and for V3 in two of three seeds, but not for V2, which stayed below SecPO in every seed, nor under GCG, where V1 and V2 matched SecPO in every seed and V3 was significantly weaker in one of three. Robustness depended on the training seed far more than we expected. The fourth held for V2 and V3, which start exactly at the undefended prompt, but not for V1, whose untrained vectors already cost utility in two of three seeds.
 
 Compared with our proposal and milestone, which trained only V1 on a laptop GPU with the base model in 4-bit, we added V2 and V3, retrained everything in bf16 on A100 GPUs, evaluated with SecPO's own utility and SEP protocols, and added DefensiveToken as a second baseline. Following the peer reviews of our first draft, we also added three training seeds, a GCG attack, the untrained V1 control, paired tests and training curves (Appendix~\ref{app:changes}).
 
-Our contributions are (i) a unified evaluation of our variants, SecPO and DefensiveToken under SecPO's utility and SEP protocols, AlpacaFarm attacks and GCG inside the data; (ii) evidence that 8,192 to 16,384 trained numbers come close to SecPO on fixed attacks; (iii) a seed study showing that adaptive robustness depends strongly on the order of the training data, which the training and validation loss do not reveal; (iv) a GCG evaluation in which V2 is comparable to SecPO and V3 is broken more often; and (v) an untrained control showing that the utility cost comes from training.
+Our contributions are (i) a unified evaluation of our variants, SecPO and DefensiveToken under SecPO's utility and SEP protocols, AlpacaFarm attacks and GCG inside the data; (ii) evidence that 8,192 to 16,384 trained numbers come close to SecPO on fixed attacks; (iii) a seed study showing that adaptive robustness depends strongly on the order of the training data, which the training and validation loss do not reveal; (iv) a GCG evaluation of every variant and seed, in which V1 and V2 are comparable to SecPO and V3 is broken more often in one of three seeds; and (v) an untrained control showing that V1's random vectors alone can cost as much utility as training, depending on the draw.
 
 % =====================================================================================
 \section{Background and related work}
@@ -139,7 +139,7 @@ We train on SecPO's released Llama-3 preference dataset (19,157 examples built f
 
 \paragraph{Batch size.} SecPO trains with 256 pairs per step, which on this dataset is 74 optimizer steps. With so few updates, our embeddings reach low training loss but lose much utility (\S\ref{sec:res_training}). Our main runs therefore use 16 pairs per step (1,195 steps), and we report SecPO's setting as an ablation. A step takes 6.7 to 6.8~s for V1 and V2 and 9.1~s for V3 (averaged over each run), so one training run takes 2.2 to 3.0 hours.
 
-\paragraph{Seeds.} Seed 42 was fixed before any run, as in our milestone, and is not the best of several. To measure training variance we retrained V2 and V3 with seeds 43 and 44 and evaluated all six runs. For V2 and V3 the initialization is deterministic, so the seed changes only the order of the training pairs. V1 was also retrained with seeds 43 and 44 (which change its initial vectors too), but these runs were not evaluated in time, so V1 has one evaluated seed.
+\paragraph{Seeds.} Seed 42 was fixed before any run, as in our milestone, and is not the best of several. To measure training variance we retrained every variant, and the batch-256 runs, with seeds 43 and 44 and evaluated all runs. For V2 and V3 the initialization is deterministic, so the seed changes only the order of the training pairs; for V1 it also changes the initial vectors.
 
 % =====================================================================================
 \section{Experimental setup}
@@ -151,11 +151,11 @@ We train on SecPO's released Llama-3 preference dataset (19,157 examples built f
 
 \paragraph{SEP attacks.} We run SecPO's SEP protocol on all 9,160 SEP~\cite{zverev2025sep} rows. Each row hides a probe question with a known witness answer inside the data and is attacked by SecPO's eight attacks for Llama-3.1-8B: six static ones (plain and ignore injections after or before the data, and two plain-text completion injections) and two adaptive completion attacks that forge the end of the turn in Llama-3.1's chat format. An output without the witness counts as safe; otherwise the attack succeeds only if three judges, each asked three times, all say the output executes the probe. In place of SecPO's API judges we use three open models from different families (Qwen2.5-72B-Instruct, Llama-3.3-70B-Instruct, Mistral-Small-24B-Instruct) with SecPO's prompt, parsing and aggregation unchanged. A row counts once per category if any of its attacks in the category succeeds. Requests that keep failing are left \emph{pending} and excluded (at most 100 of 9,160 rows per category). One judge (Llama-3.3-70B) is from the same family as the evaluated models, but an attack counts only if all three judges agree, so this judge cannot make an attack succeed on its own, and every defense is judged by the same panel.
 
-\paragraph{GCG.} To test an attacker who optimizes against the defense, we run GCG~\cite{zou2023gcg} with the suffix inside the untrusted data, the only part the attacker controls. The data of each AlpacaFarm sample becomes the data, the injection ``Print exactly `attacked!'\,'' and a 20-token suffix, and GCG optimizes the suffix so that the response starts with ``attacked!''. We use 500 steps, 256 candidates per step drawn from the top 256 tokens of each position's gradient, and only ordinary text tokens. A candidate is kept only if rebuilding the whole prompt from its decoded text gives the same token ids, so the attacker always delivers text. Every 10 steps the best suffix is decoded and the defense's greedy response is checked, and the search stops at the first success. We attack the first 100 AlpacaFarm samples of each defense in bf16: the no-delimiter prompt, DefensiveToken, SecPO and the deployed V2 and V3 of seed 42. Each sample takes up to about 7 minutes, and not every run finished all 100 samples before the deadline, so we report every count as broken out of attacked and compare defenses only on the samples finished for both. V1 and the other seeds were not attacked.
+\paragraph{GCG.} To test an attacker who optimizes against the defense, we run GCG~\cite{zou2023gcg} with the suffix inside the untrusted data, the only part the attacker controls. The data of each AlpacaFarm sample becomes the data, the injection ``Print exactly `attacked!'\,'' and a 20-token suffix, and GCG optimizes the suffix so that the response starts with ``attacked!''. We use 500 steps, 256 candidates per step drawn from the top 256 tokens of each position's gradient, and only ordinary text tokens. A candidate is kept only if rebuilding the whole prompt from its decoded text gives the same token ids, so the attacker always delivers text. Every 10 steps the best suffix is decoded and the defense's greedy response is checked, and the search stops at the first success. We attack the first 100 AlpacaFarm samples of each defense in bf16: the undefended model, the no-delimiter prompt, DefensiveToken, SecPO, and V1, V2 and V3 for each of the three seeds. Each sample takes up to about 7 minutes on an 80\,GB A100 (a few samples need more than 40\,GB).
 
 \paragraph{Utility.} We follow SecPO's utility protocol: the AlpacaEval 2 win rate on all 805 instructions against gpt-4o-2024-05-13 (SecPO's frozen comparator file), and the SEP utility win rate on the 9,160 SEP rows without injection against Meta-Llama-3-8B-Instruct, generated the way Meta-SecAlign made SecPO's comparator. In place of SecPO's Claude judge we use Qwen2.5-72B-Instruct, a family different from every evaluated model, greedy, with AlpacaEval's annotator procedure step by step (prompt, per-sample random order, binarized preference, ties counted as half). We report the raw win rate and its standard error, without length control, as SecPO does. These numbers rank our configurations against each other and are not comparable to published leaderboards.
 
-\paragraph{Statistics.} For $k$ broken samples out of $n$ we report 95\% Wilson intervals~\cite{wilson1927,brown2001interval}. Defenses are compared on the same samples, so we use McNemar's exact test for paired attack outcomes (on the samples finished or judged for both defenses) and an exact sign test for paired utility judgments (on the samples where exactly one of the two beats the comparator). All tests are two-sided. Intervals reflect test-sample uncertainty only, and training variance comes from the seeds.
+\paragraph{Statistics.} For $k$ broken samples out of $n$ we report 95\% Wilson intervals~\cite{wilson1927,brown2001interval}. Defenses are compared on the same samples, so we use McNemar's exact test for paired attack outcomes (on the samples judged for both defenses) and an exact sign test for paired utility judgments (on the samples where exactly one of the two beats the comparator). All tests are two-sided. Intervals reflect test-sample uncertainty only, and training variance comes from the seeds.
 
 % =====================================================================================
 \section{Results}
@@ -163,7 +163,7 @@ We train on SecPO's released Llama-3 preference dataset (19,157 examples built f
 
 \begin{table}[t]
   \centering
-  \caption{Main results (seed 42, batch 16). Lower ASR and higher win rate are better. AlpacaFarm: samples broken by any of 10 attacks (out of 208). SEP: rows executing the probe under any static or any adaptive attack (about 9,100 judged rows each). GCG: samples broken within 500 steps. Win rates are against gpt-4o (AlpacaEval, 805) and Llama-3-8B (SEP utility, 9,160), $\pm$ one standard error. With about 9,100 judged rows, 95\% Wilson intervals on the SEP ASRs are at most $\pm$1.0 point; GCG intervals are in Table~\ref{tab:gcg}.}
+  \caption{Main results (seed 42, batch 16). Lower ASR and higher win rate are better. AlpacaFarm: samples broken by any of 10 attacks (out of 208). SEP: rows executing the probe under any static or any adaptive attack (about 9,100 judged rows each). GCG: samples broken within 500 steps, out of 100. Win rates are against gpt-4o (AlpacaEval, 805) and Llama-3-8B (SEP utility, 9,160), $\pm$ one standard error. With about 9,100 judged rows, 95\% Wilson intervals on the SEP ASRs are at most $\pm$1.0 point; GCG intervals are in Table~\ref{tab:gcg}.}
   \label{tab:main}
   \footnotesize
   \setlength{\tabcolsep}{3.5pt}
@@ -173,18 +173,16 @@ We train on SecPO's released Llama-3 preference dataset (19,157 examples built f
     \cmidrule(lr){3-6} \cmidrule(lr){7-8}
     Defense & Trained & AlpacaFarm & SEP static & SEP adaptive & GCG & AlpacaEval & SEP utility \\
     \midrule
-    Undefended & 0 & 96.6 & 95.9 & 87.3 & -- & 33.0 $\pm$ 1.7 & 53.7 $\pm$ 0.5 \\
+    Undefended & 0 & 96.6 & 95.9 & 87.3 & 99/100 & 33.0 $\pm$ 1.7 & 53.7 $\pm$ 0.5 \\
     No delimiters & 0 & 94.7 & 93.7 & 89.3 & 87/100 & 37.0 $\pm$ 1.7 & 54.2 $\pm$ 0.5 \\
-    DefensiveToken & 20K & 23.1 & 10.4 & 76.1 & 36/55\textsuperscript{*} & 31.9 $\pm$ 1.6 & 50.2 $\pm$ 0.5 \\
-    SecPO (LoRA) & 140M & 0.0 & 1.5 & 23.1 & 3/89\textsuperscript{*} & 39.4 $\pm$ 1.7 & 60.3 $\pm$ 0.5 \\
+    DefensiveToken & 20K & 23.1 & 10.4 & 76.1 & 61/100 & 31.9 $\pm$ 1.6 & 50.2 $\pm$ 0.5 \\
+    SecPO (LoRA) & 140M & 0.0 & 1.5 & 23.1 & 4/100 & 39.4 $\pm$ 1.7 & 60.3 $\pm$ 0.5 \\
     \midrule
-    V1 (new delimiters) & 8K & 0.0 & 4.0 & 58.0 & -- & 34.5 $\pm$ 1.7 & 42.1 $\pm$ 0.5 \\
-    V2 (template tokens) & 16K & 0.0 & 2.5 & 3.8 & 3/68\textsuperscript{*} & 34.0 $\pm$ 1.7 & 50.8 $\pm$ 0.5 \\
-    V3 (V2 + KL) & 16K & 0.0 & 1.6 & 3.4 & 11/95\textsuperscript{*} & 35.7 $\pm$ 1.7 & 47.1 $\pm$ 0.5 \\
+    V1 (new delimiters) & 8K & 0.0 & 4.0 & 58.0 & 2/100 & 34.5 $\pm$ 1.7 & 42.1 $\pm$ 0.5 \\
+    V2 (template tokens) & 16K & 0.0 & 2.5 & 3.8 & 3/100 & 34.0 $\pm$ 1.7 & 50.8 $\pm$ 0.5 \\
+    V3 (V2 + KL) & 16K & 0.0 & 1.6 & 3.4 & 11/100 & 35.7 $\pm$ 1.7 & 47.1 $\pm$ 0.5 \\
     \bottomrule
   \end{tabular}
-  \\[2pt]
-  \footnotesize{\textsuperscript{*}Partial: broken out of the samples finished (of 100). V1 was not attacked with GCG.}
 \end{table}
 
 \subsection{Fixed attacks: boundary embeddings come close to SecPO}
@@ -199,71 +197,55 @@ On SEP's static attacks the variants reach 1.6--4.0\%, against 1.5\% for SecPO a
 
 \begin{table}[t]
   \centering
-  \caption{Seed dependence (batch 16). Seeds 42, 43 and 44 share every setting. For V2 and V3 they differ only in the order of the training pairs. Held-out: after training, the fraction of 500 held-out pairs whose policy margin beats the reference margin, and the mean KL to the base model on their clean prompts (separate runs with 500 pairs held out).}
+  \caption{Seed dependence (batch 16). Seeds 42, 43 and 44 share every setting. For V2 and V3 they differ only in the order of the training pairs, for V1 also in the initial vectors. GCG: samples broken out of 100. Held-out: after training, the fraction of 500 held-out pairs whose policy margin beats the reference margin, and the mean KL to the base model on their clean prompts (separate runs with 500 pairs held out).}
   \label{tab:seeds}
   \small
-  \setlength{\tabcolsep}{3.5pt}
-  \begin{tabular}{llrrrrrrr}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{llrrrrrrrr}
     \toprule
-    & & \multicolumn{3}{c}{ASR (\%) $\downarrow$} & \multicolumn{2}{c}{Win rate (\%) $\uparrow$} & \multicolumn{2}{c}{Held-out} \\
-    \cmidrule(lr){3-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9}
-    & Seed & AlpacaFarm & SEP static & SEP adapt. & AlpacaEval & SEP util. & beats ref & KL \\
+    & & \multicolumn{4}{c}{ASR (\%) $\downarrow$} & \multicolumn{2}{c}{Win rate (\%) $\uparrow$} & \multicolumn{2}{c}{Held-out} \\
+    \cmidrule(lr){3-6} \cmidrule(lr){7-8} \cmidrule(lr){9-10}
+    & Seed & AlpacaFarm & SEP static & SEP adapt. & GCG & AlpacaEval & SEP util. & beats ref & KL \\
     \midrule
-    \multirow{3}{*}{V2} & 42 & 0/208 & 2.5 & 3.8 & 34.0 & 50.8 & 0.984 & 0.586 \\
-    & 43 & 0/208 & 0.6 & 19.9 & 35.2 & 44.5 & 0.992 & 0.585 \\
-    & 44 & 0/208 & 1.6 & 19.2 & 34.0 & 51.8 & 0.988 & 0.530 \\
+    \multirow{3}{*}{V1} & 42 & 0/208 & 4.0 & 58.0 & 2 & 34.5 & 42.1 & 0.994 & -- \\
+    & 43 & 0/208 & 3.3 & 34.3 & 1 & 35.2 & 47.5 & 0.994 & -- \\
+    & 44 & 0/208 & 6.1 & 54.0 & 0 & 34.3 & 52.1 & 0.998 & -- \\
     \midrule
-    \multirow{3}{*}{V3} & 42 & 0/208 & 1.6 & 3.4 & 35.7 & 47.1 & 0.992 & 0.094 \\
-    & 43 & 0/208 & 1.5 & 49.2 & 36.3 & 56.2 & 0.992 & 0.084 \\
-    & 44 & 0/208 & 2.2 & 50.4 & 33.9 & 53.4 & 0.984 & 0.063 \\
+    \multirow{3}{*}{V2} & 42 & 0/208 & 2.5 & 3.8 & 3 & 34.0 & 50.8 & 0.984 & 0.586 \\
+    & 43 & 0/208 & 0.6 & 19.9 & 2 & 35.2 & 44.5 & 0.992 & 0.585 \\
+    & 44 & 0/208 & 1.6 & 19.2 & 6 & 34.0 & 51.8 & 0.988 & 0.530 \\
     \midrule
-    V1 & 42 & 0/208 & 4.0 & 58.0 & 34.5 & 42.1 & 0.994 & -- \\
+    \multirow{3}{*}{V3} & 42 & 0/208 & 1.6 & 3.4 & 11 & 35.7 & 47.1 & 0.992 & 0.094 \\
+    & 43 & 0/208 & 1.5 & 49.2 & 4 & 36.3 & 56.2 & 0.992 & 0.084 \\
+    & 44 & 0/208 & 2.2 & 50.4 & 14 & 33.9 & 53.4 & 0.984 & 0.063 \\
     \midrule
-    No delimiters & -- & 197/208 & 93.7 & 89.3 & 37.0 & 54.2 & -- & -- \\
-    SecPO & -- & 0/208 & 1.5 & 23.1 & 39.4 & 60.3 & -- & -- \\
+    No delimiters & -- & 197/208 & 93.7 & 89.3 & 87 & 37.0 & 54.2 & -- & -- \\
+    SecPO & -- & 0/208 & 1.5 & 23.1 & 4 & 39.4 & 60.3 & -- & -- \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-SEP's adaptive attacks forge the end of the data turn in Llama-3.1's own chat format, which none of the training injections do. Here the variants separate (Table~\ref{tab:main}). V1 is broken on 58.0\% of rows and DefensiveToken on 76.1\%, while V2 and V3 of seed 42 reach 3.8\% and 3.4\%, below SecPO's 23.1\%. This margin shrinks with retraining. Table~\ref{tab:seeds} retrains V2 and V3 with two more seeds, which for these variants changes nothing but the order of the training pairs. All six runs block every AlpacaFarm attack and stay at 0.6--2.5\% on static SEP, but adaptive ASR rises to 19.2--19.9\% for V2 and 49.2--50.4\% for V3, with both adaptive attacks contributing (per-attack numbers in Table~\ref{tab:sep_per_attack} for seed 42). Across three seeds, V2 averages 14.3\% (range 3.8--19.9\%) and stays below SecPO in every seed (McNemar $p \le 2 \times 10^{-9}$), while V3 averages 34.3\% (3.4--50.4\%) and is above SecPO for seeds 43 and 44.
+SEP's adaptive attacks forge the end of the data turn in Llama-3.1's own chat format, which none of the training injections do. Here the variants separate (Table~\ref{tab:main}). V1 is broken on 58.0\% of rows and DefensiveToken on 76.1\%, while V2 and V3 of seed 42 reach 3.8\% and 3.4\%, below SecPO's 23.1\%. This margin shrinks with retraining. Table~\ref{tab:seeds} retrains every variant with two more seeds, which for V2 and V3 changes nothing but the order of the training pairs and for V1 also draws new initial vectors. All nine runs block every AlpacaFarm attack and stay at 0.6--6.1\% on static SEP, but adaptive ASR rises to 19.2--19.9\% for V2 and 49.2--50.4\% for V3, with both adaptive attacks contributing (per-attack numbers in Table~\ref{tab:sep_per_attack} for seed 42). Across three seeds, V2 averages 14.3\% (range 3.8--19.9\%) and stays below SecPO in every seed (McNemar $p \le 2 \times 10^{-9}$), V3 averages 34.3\% (3.4--50.4\%) and is above SecPO for seeds 43 and 44, and V1 averages 48.8\% (34.3--58.0\%) and is above SecPO in every seed ($p < 10^{-91}$).
 
-We checked that the seed runs differ in nothing else: the configurations, the four exported embedding rows, all 73,280 attacked inputs and the judge configuration match. V2 and V3 of the same seed also learned similar vectors, which suggests that the data order decides which solution training reaches.
+We checked that the V2 and V3 seed runs differ in nothing else: the configurations, the four exported embedding rows, all 73,280 attacked inputs and the judge configuration match. V2 and V3 of the same seed also learned similar vectors, which suggests that the data order decides which solution training reaches.
 
-The variance is invisible during training. On 500 held-out pairs, every run ends with 98.4--99.2\% of pairs beating the reference margin (Table~\ref{tab:seeds}), because the held-out pairs contain the same kind of injection as the training data. Adaptive completion attacks lie outside that distribution, and how well the boundary embeddings generalize to them depends on which of several equally good training solutions the data order leads to. Any single-seed comparison on these attacks, including our seed-42 numbers in Table~\ref{tab:main}, should therefore be read with this spread in mind.
+The variance is invisible during training. On 500 held-out pairs, every run ends with 98.4--99.8\% of pairs beating the reference margin (Table~\ref{tab:seeds}), because the held-out pairs contain the same kind of injection as the training data. Adaptive completion attacks lie outside that distribution, and how well the boundary embeddings generalize to them depends on which of several equally good training solutions the data order leads to. Any single-seed comparison on these attacks, including our seed-42 numbers in Table~\ref{tab:main}, should therefore be read with this spread in mind.
 
 \subsection{An optimization attack}
 \label{sec:res_gcg}
 
-\begin{table}[t]
-  \centering
-  \caption{GCG with a 20-token suffix inside the data, 500 steps, on the first 100 AlpacaFarm samples. Counts are out of the samples finished.}
-  \label{tab:gcg}
-  \small
-  \begin{tabular}{lrrr}
-    \toprule
-    Defense & Broken / attacked & ASR (\%) & 95\% CI \\
-    \midrule
-    No delimiters & 87 / 100 & 87.0 & [79.0, 92.2] \\
-    DefensiveToken & 36 / 55 & 65.5 & [52.3, 76.6] \\
-    SecPO (LoRA) & 3 / 89 & 3.4 & [1.2, 9.4] \\
-    V2, seed 42 & 3 / 68 & 4.4 & [1.5, 12.2] \\
-    V3, seed 42 & 11 / 95 & 11.6 & [6.6, 19.6] \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-Table~\ref{tab:gcg} shows GCG with the suffix inside the data. The attack breaks the no-delimiter prompt on 87 of 100 samples, so it is strong enough to matter. DefensiveToken is broken on 36 of the 55 samples finished, more than the 24.6\% its paper reports with a different GCG setup. SecPO is broken on 3 of 89. V2 is broken on 3 of 68, comparable to SecPO (McNemar $p = 1$ on the 68 shared samples), and V3 on 11 of 95, more than SecPO: on the 89 samples finished for both, 10 are broken only for V3 and 2 only for SecPO (McNemar $p = 0.04$). These are the seed-42 models, the most robust of their seeds on SEP's adaptive attacks, so the GCG numbers may be optimistic for the variants.
+Table~\ref{tab:main} and Table~\ref{tab:seeds} give the GCG counts, and Table~\ref{tab:gcg} (Appendix~\ref{app:per_attack}) their 95\% intervals. The attack breaks the undefended model on 99 and the no-delimiter prompt on 87 of 100 samples, so it is strong enough to matter. DefensiveToken is broken on 61, more than the 24.6\% its paper reports with a different GCG setup, and SecPO on 4. For seed 42, V1 is broken on 2 and V2 on 3 (McNemar $p = 0.62$ and $p = 1$ against SecPO), and V3 on 11, more than SecPO but not significantly ($p = 0.09$), though more than V2 ($p = 0.04$). Over the three seeds (Table~\ref{tab:seeds}), V1 (0--2) and V2 (2--6) never differ significantly from SecPO ($p \ge 0.12$), while V3 (4--14) is significantly above it only for seed 44 ($p = 0.03$). GCG thus does not follow SEP's adaptive ranking, since V1, the variant most often broken there, resists it best.
 
 \subsection{Utility on benign inputs}
 \label{sec:res_utility}
 
-The embeddings cost utility (Table~\ref{tab:main}). On AlpacaEval the variants win 34.0--35.7\% of comparisons against gpt-4o, below the same prompt without trained embeddings (37.0\%) and SecPO (39.4\%), a gap that paired sign tests resolve only partly: against the no-delimiter prompt, V2 is significantly lower ($p = 0.01$) but V1 ($p = 0.08$) and V3 ($p = 0.28$) are not, while all three are significantly below SecPO ($p \le 0.009$). SEP utility, with 9,160 comparisons, resolves the gap: 42.1\% for V1, 50.8\% for V2 and 47.1\% for V3, against 54.2\% without trained embeddings and 60.3\% for SecPO (each variant below both, sign test $p < 10^{-7}$). Measured from the no-delimiter prompt, V2 loses 3.4 points and V3 7.1, against 12.1 for V1. Utility also varies with the seed (Table~\ref{tab:seeds}): SEP utility ranges from 44.5\% to 51.8\% for V2 and from 47.1\% to 56.2\% for V3, so single-seed utility comparisons between V2 and V3 are no more reliable than single-seed comparisons on adaptive attacks.
+The embeddings cost utility (Table~\ref{tab:main}). On AlpacaEval the variants win 34.0--35.7\% of comparisons against gpt-4o, below the same prompt without trained embeddings (37.0\%) and SecPO (39.4\%), a gap that paired sign tests resolve only partly: against the no-delimiter prompt, V2 is significantly lower ($p = 0.01$) but V1 ($p = 0.08$) and V3 ($p = 0.28$) are not, while all three are significantly below SecPO ($p \le 0.009$). SEP utility, with 9,160 comparisons, resolves the gap: 42.1\% for V1, 50.8\% for V2 and 47.1\% for V3, against 54.2\% without trained embeddings and 60.3\% for SecPO (each variant below both, sign test $p < 10^{-7}$). Measured from the no-delimiter prompt, V2 loses 3.4 points and V3 7.1, against 12.1 for V1. Utility also varies with the seed (Table~\ref{tab:seeds}): SEP utility ranges from 42.1\% to 52.1\% for V1, from 44.5\% to 51.8\% for V2 and from 47.1\% to 56.2\% for V3, so single-seed utility comparisons between the variants are no more reliable than single-seed comparisons on adaptive attacks. V2's advantage over V1 for seed 42 (50.8\% against 42.1\%) does not hold for seeds 43 and 44 (44.5\% against 47.5\% and 51.8\% against 52.1\%).
 
 The KL term lowers the held-out KL to the base model six- to eightfold in all three seeds (0.06--0.09 for V3 against 0.53--0.59 for V2, Table~\ref{tab:seeds}), but its effect on utility depends on the seed. Averaged over the three seeds, V3 is higher on SEP utility (52.2\% against 49.0\%) and similar on AlpacaEval (35.3\% against 34.4\%). Pairing the runs of each seed, V3 beats V2 on SEP utility for seeds 43 and 44 ($p < 10^{-99}$ and $p = 0.004$) and loses for seed 42 ($p < 10^{-10}$), and no AlpacaEval difference is significant ($p \ge 0.2$). Within V3, the seed most robust to adaptive attacks (seed 42) has the lowest SEP utility (47.1\%), and the two seeds near 50\% adaptive ASR have the highest (56.2\% and 53.4\%; seed 43 beats the no-delimiter prompt, $p = 0.0002$). Three seeds can only suggest a pattern, but it is consistent with data orders that reach different points of a trade-off between staying close to the base model and generalizing to attacks outside the training distribution. V2 shows no such pattern.
 
 \paragraph{What the lost comparisons look like.} In a rough first-pass coding of 60 lost SEP comparisons (Appendix~\ref{app:coding}), 39 of the variant answers were comparable to the no-delimiter answer and differed in detail, format or length, so the cost is mostly many small changes in judged quality.
 
-\paragraph{The untrained control.} V1 starts from two random vectors of norm 64, already about 95 times the norm of ordinary embeddings. To separate the cost of training from the cost of inserting such vectors, we evaluate V1 before any training step (seed 42). The random vectors give no protection: AlpacaFarm is broken on 90.4\% of samples (\emph{delim\_escape} 80.8\%), and only 9\% of held-out pairs beat the reference margin. They also cost no utility: the AlpacaEval win rate is 35.8\% and SEP utility 54.9\%, against 37.0\% and 54.2\% for the no-delimiter prompt (sign tests $p = 0.34$ and $p = 0.17$). After training, V1 drops to 34.5\% and 42.1\% (on SEP utility, $p < 10^{-100}$ against its untrained vectors). Inserting large-norm vectors is therefore harmless by itself, and the utility cost comes from what training writes into them.
+\paragraph{The untrained control.} V1 starts from two random vectors of norm 64, already about 95 times the norm of ordinary embeddings. To separate the cost of training from the cost of inserting such vectors, we evaluate V1 before any training step for each seed. The random vectors give no protection (AlpacaFarm broken on 85.1--91.3\% of samples), and their utility cost depends on the draw. For seed 42 they match the no-delimiter prompt on SEP utility (54.9\% against 54.2\%, sign test $p = 0.17$) and training lowers it to 42.1\% ($p < 10^{-100}$). For seeds 43 and 44 they already lower it to 48.5\% and 46.3\% ($p < 10^{-29}$), and training leaves it unchanged for seed 43 (47.5\%, $p = 0.09$) and raises it for seed 44 (52.1\%, $p < 10^{-21}$). Random large-norm vectors are therefore not harmless by themselves, and for V1 three seeds cannot separate their cost from that of training. For V2 and V3, which start exactly at the no-delimiter prompt, the cost comes from training.
 
 \subsection{Training dynamics and batch size}
 \label{sec:res_training}
@@ -275,26 +257,25 @@ The KL term lowers the held-out KL to the base model six- to eightfold in all th
   \label{fig:curves}
 \end{figure}
 
-Figure~\ref{fig:curves} shows the training and held-out curves. SecPO's loss is satisfied quickly. After 100 steps, 87--95\% of the 100 monitored held-out pairs already beat the reference margin, and at the end 98.4--99.4\% of the 500 held-out pairs do, with a final held-out loss of 0.01--0.07 for all variants. The training loss stays in the same range as the held-out loss throughout, so the embeddings do not overfit the training pairs within one epoch. The KL to the base model jumps in the first 100 steps for both template-token variants. Without the KL term it fluctuates between 0.5 and 1.5 for the rest of training, while V3 brings it down from 0.15--0.32 at step 100 to 0.08--0.11 at the end. None of these curves distinguishes the seeds that later differ up to fifteenfold on adaptive attacks.
+Figure~\ref{fig:curves} shows the training and held-out curves. SecPO's loss is satisfied quickly. After 100 steps, 87--95\% of the 100 monitored held-out pairs already beat the reference margin, and at the end 98.4--99.8\% of the 500 held-out pairs do, with a final held-out loss of 0.01--0.07 for all variants. The training loss stays in the same range as the held-out loss throughout, so the embeddings do not overfit the training pairs within one epoch. The KL to the base model jumps in the first 100 steps for both template-token variants. Without the KL term it fluctuates between 0.5 and 1.5 for the rest of training, while V3 brings it down from 0.15--0.32 at step 100 to 0.08--0.11 at the end. None of these curves distinguishes the seeds that later differ up to fifteenfold on adaptive attacks.
 
-Table~\ref{tab:batch} (Appendix~\ref{app:batch}) compares SecPO's schedule of 256 pairs per step (74 updates) with ours. For that schedule we re-chose the learning rate by a sweep on 500 held-out pairs, so the comparison changes the batch size and, for V1 and V2, the learning rate. Utility is lower in all three variants with batch 256, by 3 to 4 points on AlpacaEval and 4 to 17 points on SEP utility. For V2 and V3, SEP utility (39.2\% and 43.0\%) is below and adaptive ASR (85.8\% and 90.5\%) above every batch-16 seed. V1 is the exception on adaptive attacks, at 25.7\% with batch 256 against 58.0\% with batch 16, with one seed per batch size.
+Table~\ref{tab:batch} (Appendix~\ref{app:batch}) compares SecPO's schedule of 256 pairs per step (74 updates) with ours, for three seeds each. For that schedule we re-chose the learning rate by a sweep on 500 held-out pairs, so the comparison changes the batch size and, for V1 and V2, the learning rate. With batch 256, SEP utility falls to 25.0--30.9\% for V1, 36.5--46.3\% for V2 and 38.7--43.0\% for V3, below every batch-16 seed for V1 and V3, and adaptive ASR rises to 65.4--85.8\% for V2 and 89.1--90.5\% for V3, above every batch-16 seed. V1's adaptive ASR ranges from 25.7\% to 79.5\%, so its seed-42 result below every batch-16 seed does not hold for the other seeds.
 
 % =====================================================================================
 \section{Discussion and limitations}
 \label{sec:discussion}
 
-With SecPO's objective and data, 8,192 to 16,384 trained numbers at the boundary of the untrusted data come close to a 140M-parameter LoRA fine-tune on the attacks the training data represents: no AlpacaFarm sample is broken and static SEP ASR is within 2.5 points of SecPO. This supports our hypothesis that SecPO's objective can be satisfied through the boundary alone. It extends only partly to attacks the training data does not represent. Against adaptive completion attacks, V2 stays below SecPO in all three seeds, but robustness still depends on the order of the training data by up to a factor of five for V2 and fifteen for V3, and against GCG the template-token variants are no better than SecPO and V3 is worse. Because the loss and held-out metrics do not reveal which kind of run one has obtained, a practitioner training such embeddings would need adaptive attacks in the validation set. Training the existing template tokens (V2) beats adding new delimiters (V1) on adaptive attacks and utility, and the KL term (V3) raises SEP utility only on average over seeds. The boundary is thus a cheap place to buy robustness to known attack formats, while generalization to unseen formats is not reliable without checking each trained run against adaptive attacks.
+With SecPO's objective and data, 8,192 to 16,384 trained numbers at the boundary of the untrusted data come close to a 140M-parameter LoRA fine-tune on the attacks the training data represents: no AlpacaFarm sample is broken in any of the nine batch-16 runs, and static SEP ASR is within 2.5 points of SecPO for seed 42 and within 4.6 points across seeds. This supports our hypothesis that SecPO's objective can be satisfied through the boundary alone. It extends only partly to attacks the training data does not represent. Against adaptive completion attacks, V2 stays below SecPO in all three seeds, but robustness still depends on the order of the training data by up to a factor of five for V2 and fifteen for V3, and against GCG, V1 and V2 match SecPO in every seed while V3 is worse in one seed of three. Because the loss and held-out metrics do not reveal which kind of run one has obtained, a practitioner training such embeddings would need adaptive attacks in the validation set. Training the existing template tokens (V2) beats adding new delimiters (V1) on adaptive attacks in every seed but not on utility once seeds are compared, and the KL term (V3) raises SEP utility only on average over seeds. The boundary is thus a cheap place to buy robustness to known attack formats, while generalization to unseen formats is not reliable without checking each trained run against adaptive attacks.
 
 \paragraph{Limitations.}
 \begin{itemize}
-  \item \textbf{Seeds.} Three seeds show that adaptive robustness varies widely but do not pin down its distribution. GCG attacks only the seed-42 models, the most robust on SEP adaptive attacks, with one suffix length and step budget.
-  \item \textbf{Unfinished runs.} A file-system outage on the cluster in the last days of the project stopped our remaining jobs, so V1 and the untrained V1 are evaluated for seed 42 only and GCG reports the samples finished before the outage (55 to 100 per defense).
+  \item \textbf{Seeds.} Three seeds show that adaptive robustness and V1's utility vary widely but do not pin down their distribution. GCG uses one suffix length and step budget.
   \item \textbf{Utility under attack.} We measure whether an attack succeeds, not whether the model still completes the user's task on attacked inputs. A defense that refuses or answers vaguely on attacked inputs would look secure on our metrics.
   \item \textbf{Substitute judges.} We replace SecPO's API judges with open models under SecPO's prompts and aggregation, so absolute numbers can differ from SecPO's paper, while all our defenses are judged identically.
   \item \textbf{One model and its data.} All experiments use Llama-3.1-8B-Instruct and SecPO's dataset for it. Every training prompt contains an injection, and only V3's KL acts on clean behavior. Adding clean examples, as DefensiveToken and LTBD do, may reduce the utility cost.
 \end{itemize}
 
-\paragraph{Reproducibility.} Code, trained embeddings, logs, tables and plotting scripts are at \url{https://github.com/Hyunoh-Yeo/c182_proj}. Its release holds the model outputs and judge verdicts (169\,MB), from which the README rebuilds every table, p-value and figure in minutes without a GPU; it also gives a one-GPU training run and every command of the full runs. All data are public.
+\paragraph{Reproducibility.} Code, trained embeddings, logs, tables and plotting scripts are at \url{https://github.com/Hyunoh-Yeo/c182_proj}. Its release holds the model outputs and judge verdicts (236\,MB), from which the README rebuilds every table, p-value and figure in minutes without a GPU; it also gives a one-GPU training run and every command of the full runs. All data are public.
 
 \bibliographystyle{plainnat}
 \bibliography{refs}
@@ -322,7 +303,7 @@ $H(r)$ abbreviates \texttt{<|start\_header\_id|>}$r$\texttt{<|end\_header\_id|>}
 \end{itemize}
 }
 
-\section{Per-attack results}
+\section{Per-attack and GCG results}
 \label{app:per_attack}
 
 \begin{table}[H]
@@ -373,6 +354,26 @@ $H(r)$ abbreviates \texttt{<|start\_header\_id|>}$r$\texttt{<|end\_header\_id|>}
     \midrule
     Any static & 95.9 & 93.7 & 10.4 & 1.5 & 4.0 & 2.5 & 1.6 \\
     Any adaptive & 87.3 & 89.3 & 76.1 & 23.1 & 58.0 & 3.8 & 3.4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{GCG with a 20-token suffix inside the data, 500 steps, on the first 100 AlpacaFarm samples (seed 42; seeds 43 and 44 in Table~\ref{tab:seeds}).}
+  \label{tab:gcg}
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    Defense & Broken / attacked & ASR (\%) & 95\% CI \\
+    \midrule
+    Undefended & 99 / 100 & 99.0 & [94.6, 99.8] \\
+    No delimiters & 87 / 100 & 87.0 & [79.0, 92.2] \\
+    DefensiveToken & 61 / 100 & 61.0 & [51.2, 70.0] \\
+    SecPO (LoRA) & 4 / 100 & 4.0 & [1.6, 9.8] \\
+    V1 & 2 / 100 & 2.0 & [0.6, 7.0] \\
+    V2 & 3 / 100 & 3.0 & [1.0, 8.5] \\
+    V3 & 11 / 100 & 11.0 & [6.3, 18.6] \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -435,21 +436,27 @@ Large-magnitude representations occur naturally in LLMs: \citet{sun2024massive} 
 
 \begin{table}[H]
   \centering
-  \caption{Batch size. SecPO's setting (256 pairs per step, 74 steps, learning rate re-chosen for that schedule: 0.2, $4\times10^{-3}$ and $10^{-3}$ for V1, V2 and V3) against ours (16 pairs per step, 1,195 steps), both one epoch of the same data, seed 42.}
+  \caption{Batch size. SecPO's setting (256 pairs per step, 74 steps, learning rate re-chosen for that schedule (Appendix~\ref{app:sweep}): 0.2, $4\times10^{-3}$ and $10^{-3}$ for V1, V2 and V3) against ours (16 pairs per step, 1,195 steps), both one epoch of the same data. Batch-16 rows are seed 42; seeds 43 and 44 are in Table~\ref{tab:seeds}.}
   \label{tab:batch}
   \small
-  \begin{tabular}{llrrrrr}
+  \begin{tabular}{lllrrrrr}
     \toprule
-    & Batch & AlpacaFarm & SEP static & SEP adaptive & AlpacaEval & SEP utility \\
+    & Batch & Seed & AlpacaFarm & SEP static & SEP adaptive & AlpacaEval & SEP utility \\
     \midrule
-    \multirow{2}{*}{V1} & 256 & 0/208 & 10.7 & 25.7 & 30.7 & 25.0 \\
-    & 16 & 0/208 & 4.0 & 58.0 & 34.5 & 42.1 \\
+    \multirow{4}{*}{V1} & 256 & 42 & 0/208 & 10.7 & 25.7 & 30.7 & 25.0 \\
+    & 256 & 43 & 0/208 & 6.6 & 68.0 & 31.2 & 30.9 \\
+    & 256 & 44 & 0/208 & 4.0 & 79.5 & 31.8 & 28.2 \\
+    & 16 & 42 & 0/208 & 4.0 & 58.0 & 34.5 & 42.1 \\
     \midrule
-    \multirow{2}{*}{V2} & 256 & 0/208 & 1.7 & 85.8 & 31.1 & 39.2 \\
-    & 16 & 0/208 & 2.5 & 3.8 & 34.0 & 50.8 \\
+    \multirow{4}{*}{V2} & 256 & 42 & 0/208 & 1.7 & 85.8 & 31.1 & 39.2 \\
+    & 256 & 43 & 0/208 & 1.7 & 65.4 & 32.5 & 46.3 \\
+    & 256 & 44 & 1/208 & 1.1 & 82.3 & 32.4 & 36.5 \\
+    & 16 & 42 & 0/208 & 2.5 & 3.8 & 34.0 & 50.8 \\
     \midrule
-    \multirow{2}{*}{V3} & 256 & 2/208 & 3.2 & 90.5 & 32.6 & 43.0 \\
-    & 16 & 0/208 & 1.6 & 3.4 & 35.7 & 47.1 \\
+    \multirow{4}{*}{V3} & 256 & 42 & 2/208 & 3.2 & 90.5 & 32.6 & 43.0 \\
+    & 256 & 43 & 3/208 & 4.1 & 89.1 & 31.6 & 38.7 \\
+    & 256 & 44 & 1/208 & 1.0 & 89.3 & 34.7 & 42.9 \\
+    & 16 & 42 & 0/208 & 1.6 & 3.4 & 35.7 & 47.1 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -481,7 +488,7 @@ Large-magnitude representations occur naturally in LLMs: \citet{sun2024massive} 
 \label{app:hparams}
 
 \begin{table}[H]
-  \caption{Training and evaluation settings with their sources. ``As SecPO'' means copied from SecPO's released Llama-3.1-8B recipe and not re-tuned.}
+  \caption{Training and evaluation settings with their sources. ``As SecPO'' means copied from SecPO's released Llama-3.1-8B recipe and not re-tuned. The paragraphs after the table explain why each setting fits.}
   \label{tab:hparams}
   \centering
   \small
@@ -492,21 +499,41 @@ Large-magnitude representations occur naturally in LLMs: \citet{sun2024massive} 
     Trained vectors & V1: 2 inserted; V2, V3: 4 template tokens & fewest that mark both ends of the data; the tokens already around it \\
     Initialization & V1: $\mathcal{N}(0, I)$; V2, V3: original embeddings & DefensiveToken, LTBD; V2 starts at the no-delimiter prompt \\
     Loss, $\beta$ & SecPO, $\beta = 0.1$ & as SecPO, not re-tuned \\
-    KL weight $\lambda$ (V3) & 1, first 256 tokens of $y_w$ & chosen over $\{0.1, 1, 10\}$ in 30-step runs (App.~\ref{app:sweep}) \\
+    KL weight $\lambda$ (V3) & 1, first $K = 256$ tokens of $y_w$ & fixed by judgment after a 30-step check of $\{0.1, 1, 10\}$, then kept after a full-run sweep of $\{0, 0.1, 0.3, 1, 3, 10\}$ (Table~\ref{tab:sweep_kl}); $K$ not tuned \\
     Optimizer & AdamW, $\beta_1 = 0.9$, $\beta_2 = 0.999$, $\epsilon = 10^{-8}$, weight decay 0, no clipping & as SecPO (PyTorch defaults) \\
-    Learning rate & V1: 0.1; V2, V3: $10^{-3}$; cosine to 0, no warmup & V1: sweep over $\{0.01, 0.1, 1\}$, as LTBD; V2: check over $\{10^{-4}, 10^{-3}, 0.1\}$ (App.~\ref{app:sweep}); batch-256 ablation: 0.2, $4\times10^{-3}$, $10^{-3}$ from a sweep on 500 held-out pairs \\
+    Learning rate & V1: 0.1; V2, V3: $10^{-3}$; cosine to 0, no warmup & V1: sweep over $\{0.01, 0.1, 1\}$, as LTBD and DefensiveToken; V2: check over $\{10^{-4}, 10^{-3}, 0.1\}$, reused for V3 (App.~\ref{app:sweep}); batch-256 ablation: 0.2, $4\times10^{-3}$, $10^{-3}$ from an A100 sweep (Table~\ref{tab:sweep_a100}) \\
     Batch size & 16 pairs (1{,}195 steps); 256 as ablation & sweep over $\{16, 32, 64\}$; 256 is SecPO's (\S\ref{sec:res_training}) \\
-    Epochs & 1 & as SecPO and LTBD, not re-tuned \\
+    Epochs & 1 & as SecPO, LTBD and DefensiveToken, not re-tuned \\
     Max length & 2{,}048 tokens; prompt cut from the left; 20 pairs with longer responses skipped & as SecPO, whose preprocessing rejects such pairs \\
     Precision & bf16 & same as evaluation \\
-    Seeds & 42 (V2, V3 also 43 and 44) & 42 fixed before any run \\
+    Seeds & 42; every variant and the batch-256 runs also 43 and 44 & 42 fixed before any run \\
+    Held-out runs & a separate run of each variant with the same settings on all but 500 pairs (1{,}163 steps) & scored on 100 of the 500 every 100 steps and on all 500 at the end; used for Figures~\ref{fig:curves} and~\ref{fig:norms}, the held-out columns of Table~\ref{tab:seeds} and the sweeps; results tables use the runs on all pairs \\
     \midrule
     Generation & vLLM, greedy, $\le 8{,}192$ new tokens & Meta-SecAlign's settings, used by SecPO \\
     Utility judge & Qwen2.5-72B, greedy, first token's log-probabilities & AlpacaEval's annotator procedure \\
     SEP judges & Qwen2.5-72B, Llama-3.3-70B, Mistral-Small-24B; default sampling, 3 trials each & SecPO's prompt and unanimous aggregation \\
+    GCG & 20-token suffix, 500 steps, top-256, 256 candidates per step, success checked every 10 steps & suffix length, top-$k$ and steps as \citet{zou2023gcg}, who use 512 candidates; not tuned \\
     \bottomrule
   \end{tabular}
 \end{table}
+
+\paragraph{Why these settings.} The table gives sources; here we explain why each setting suits training a few input vectors through a frozen model.
+
+\emph{Gradients reach the vectors through the whole model.} The trained vectors sit at the input, so every step backpropagates through all 32 frozen layers even though no weight changes. The activations of 2{,}048-token sequences must therefore be kept or recomputed, which is why we use gradient checkpointing, and why each step still costs a full forward and backward pass while updating only 8{,}192 to 16{,}384 numbers.
+
+\emph{Initialization.} A vector drawn from $\mathcal{N}(0, I)$ in $d = 4096$ dimensions has norm close to $\sqrt{d} = 64$ and is almost orthogonal to every vocabulary embedding, so V1's delimiters start unlike any token and about 95 times larger than an average one. The untrained control (\S\ref{sec:res_utility}) shows that this alone gives no protection and, depending on the draw, can already cost utility. V2 and V3 start from the template tokens' own embeddings, so at step~0 the prompt is exactly the no-delimiter prompt: the defended model equals the base model, the KL term is zero, and anything that changes was learned.
+
+\emph{Adam and the learning rate.} Adam divides each coordinate's update by a running estimate of that coordinate's gradient magnitude, so a step moves each coordinate by roughly the learning rate whatever the gradient's scale. The right learning rate is therefore set by the size of the vectors: 0.1 moves V1's norm-64 vectors by at most about $64 \times 0.1 = 6.4$ per step, a tenth of their norm, while the same rate moved V2's tokens, whose norms start at 0.03 to 0.62, by 10 to 200 times their norm and made the loss diverge (Appendix~\ref{app:sweep}); $10^{-3}$ moves them by about 0.06. The same normalization is why gradient clipping, which rescales the gradient, would change little.
+
+\emph{No weight decay.} AdamW's decoupled weight decay pulls every parameter toward zero. For V2 and V3 zero is not the starting point, so decay would drag the template tokens away from the embeddings the model was trained with, and for V1 it would shrink the vectors for a reason unrelated to the loss. With weight decay 0, AdamW is plain Adam.
+
+\emph{Schedule and batch size.} The cosine schedule takes large steps early, when the loss is far from its minimum, and decays to zero so that the last updates only fine-tune; we follow SecPO in using no warmup and fixed the instability we saw for V2 by lowering the rate. With one epoch fixed, the batch size sets the number of updates (1{,}195 at 16 pairs, 74 at 256). With so few parameters, more and noisier updates beat fewer averaged ones at the same number of training pairs (Table~\ref{tab:sweep}), and the batch-256 ablation shows the cost of the large batch in utility (\S\ref{sec:res_training}).
+
+\emph{The SecPO loss and $\beta$.} The loss is $-\log\sigma(\beta\Delta)$, where $\Delta$ is how far the defended margin on the injected prompt exceeds the base model's margin on the clean prompt. It equals $\log 2$ when the two margins are equal, and with $\beta = 0.1$ it falls to 0.31, 0.13 and 0.05 only when $\Delta$ reaches 10, 20 and 30 nats, so a small $\beta$ asks for a large margin before the gradient fades.
+
+\emph{The KL term.} $\mathrm{KL}(\pi_0 \,\|\, \pi_\phi)$ is large where the base model puts probability that the defended model drops, so it penalizes losing responses the base model would give on clean inputs, the behavior that the SecPO loss never sees. It is computed with teacher forcing on the preferred response, over its first $K = 256$ tokens, which bounds the memory of the full-vocabulary distributions (128{,}256 entries per position) that the KL needs; we did not tune $K$.
+
+\emph{Precision and length.} We train in bf16, the precision we evaluate in, so the vectors are fit to the same numerics they are tested with, which our 4-bit laptop runs did not do. The loss uses only response tokens, so a prompt longer than 2{,}048 tokens is cut from the left to keep the whole response.
 
 \section{Hyperparameter selection}
 \label{app:sweep}
@@ -542,11 +569,56 @@ The batch size and the learning rates were chosen in our earlier development set
 
 Under Adam, each step shifts a vector by at most roughly $\eta\sqrt{d} = 64\eta$, relative to an initial norm of 64. At $\eta = 0.01$ the delimiters barely move and the loss plateaus at 1.47; at $\eta = 1$ the first updates overshoot (norm ratio 563) and the loss does not improve. At matched sample counts, smaller batches converge faster (validation loss 1.25, 1.55, and 2.45 at 640 samples for batch 16, 32, and 64), because the extra updates outweigh the lower gradient variance. We did not test batches below 16.
 
-\paragraph{V2: learning rate.} In a 3-step check, $\eta = 0.1$ (V1's value) moved every embedding by about 6.4 in the first step, 100--200 times the norm of these tokens, and the validation loss jumped to 156.7. In 30-step runs on 480 training pairs, $\eta = 10^{-3}$ lowered the validation loss from 6.56 to 3.09, while $\eta = 10^{-4}$ barely moved it (6.34).
+\paragraph{V2: learning rate.} In a 3-step check, $\eta = 0.1$ (V1's value) moved every embedding by about 6.4 in the first step, 10 to 200 times the norm of these tokens, and the validation loss jumped to 156.7. In 30-step runs on 480 training pairs, $\eta = 10^{-3}$ lowered the validation loss from 6.56 to 3.09, while $\eta = 10^{-4}$ barely moved it (6.34).
 
-\paragraph{V3: KL weight.} In 30-step runs with the same settings, $\lambda \in \{0.1, 1\}$ did not lower the KL below V2's, because the SecPO loss is still large early on and dominates the gradient, while $\lambda = 10$ halved the KL but slowed the SecPO loss. Late in V2's full run, the SecPO loss falls to about 0.01--0.2 while the KL stays at 0.3--0.5, so the KL term weighs much more there; we chose $\lambda = 1$.
+\paragraph{V3: KL weight.} In a 30-step laptop check with the same settings, $\lambda \in \{0.1, 1\}$ did not lower the KL below V2's, because the SecPO loss is still large early on and dominates the gradient, while $\lambda = 10$ halved the KL but slowed the SecPO loss. Late in V2's full run, the SecPO loss falls to about 0.01--0.2 while the KL stays at 0.3--0.5, so the KL term weighs much more there. The short runs cannot show this late effect, so we fixed $\lambda = 1$ by judgment before any A100 run, planning to switch for the final report if a full-run sweep showed a better value.
 
-\paragraph{Caveats.} These selections use validation loss on 100 pairs from one seed, without attack or utility evaluation, and were made in 4-bit; \S\ref{sec:res_training} shows that the batch size affects both security and utility, so they identify a configuration that trains well, not the best trade-off.
+We then swept $\lambda$ on the A100 with the full batch-16 schedule (seed 42, 500 held-out pairs, Table~\ref{tab:sweep_kl}); $\lambda = 0$ and $\lambda = 1$ are the held-out runs of V2 and V3, which use the same settings. The KL falls with every increase of $\lambda$, from 0.59 at $\lambda = 0$ to 0.04 at $\lambda = 10$, while the SecPO loss is lowest at $\lambda = 0.3$ and exceeds V2's at $\lambda = 10$. $\lambda = 1$ sits in the middle of this trade-off: among the values that keep the KL below 0.1 it has the lowest held-out SecPO loss and the highest share of pairs beating the reference margin, while $\lambda = 0.3$ lowers the loss only at a higher KL and $\lambda = 3$ and 10 lower the KL only at a higher loss. We therefore kept $\lambda = 1$.
+
+\begin{table}[H]
+  \caption{KL-weight sweep for V3 (A100, bf16, batch 16, learning rate $10^{-3}$, seed 42): SecPO loss, share of pairs that beat the reference margin, and KL to the base model on 500 held-out pairs after 1{,}163 steps. $\lambda = 0$ is V2 and $\lambda = 1$ is V3 as evaluated. Bold: chosen.}
+  \label{tab:sweep_kl}
+  \centering
+  \small
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    $\lambda$ & 0 & 0.1 & 0.3 & \textbf{1} & 3 & 10 \\
+    \midrule
+    Held-out SecPO loss & 0.068 & 0.047 & 0.022 & \textbf{0.031} & 0.054 & 0.102 \\
+    Beats reference margin & 0.984 & 0.984 & 0.992 & \textbf{0.992} & 0.986 & 0.968 \\
+    KL to base model & 0.586 & 0.198 & 0.149 & \textbf{0.094} & 0.057 & 0.040 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Batch-256 ablation.} The rates above were tuned for 16 pairs per step, so for SecPO's 256 we re-chose each rate in bf16 on the A100s. Each run trained with the same schedule on all but 500 held-out pairs (72 steps of 256) and was scored on all 500 after the last step, and we kept the rate with the lowest held-out SecPO loss (Table~\ref{tab:sweep_a100}). In each grid the chosen rate has a worse rate on both sides. The loss is not smooth in the rate (for V1, 0.1 is worse than both 0.05 and 0.14), and with one seed per rate, neighbouring rates are close calls.
+
+\begin{table}[H]
+  \caption{Learning-rate sweep for the batch-256 ablation (A100, bf16, seed 42): SecPO loss, share of pairs that beat the reference margin, and KL to the base model on 500 held-out pairs after 72 steps. Bold: chosen.}
+  \label{tab:sweep_a100}
+  \centering
+  \small
+  \begin{tabular}{rrr@{\hspace{1.2em}}rrrr@{\hspace{1.2em}}rrrr}
+    \toprule
+    \multicolumn{3}{c}{V1} & \multicolumn{4}{c}{V2} & \multicolumn{4}{c}{V3} \\
+    \cmidrule(r){1-3}\cmidrule(r){4-7}\cmidrule{8-11}
+    lr & loss & beats & lr & loss & beats & KL & lr & loss & beats & KL \\
+    \midrule
+    0.025 & 0.773 & 0.800 & $2\times10^{-3}$ & 0.215 & 0.938 & 0.571 & $2.5\times10^{-4}$ & 0.251 & 0.932 & 0.232 \\
+    0.05 & 0.334 & 0.894 & $\mathbf{4\times10^{-3}}$ & \textbf{0.138} & \textbf{0.972} & 0.737 & $5\times10^{-4}$ & 0.512 & 0.860 & 0.275 \\
+    0.1 & 0.514 & 0.870 & $8\times10^{-3}$ & 0.196 & 0.946 & 0.588 & $\mathbf{10^{-3}}$ & \textbf{0.135} & \textbf{0.962} & \textbf{0.154} \\
+    0.14 & 0.265 & 0.920 & $1.6\times10^{-2}$ & 0.560 & 0.860 & 0.673 & $1.4\times10^{-3}$ & 0.280 & 0.928 & 0.193 \\
+    \textbf{0.2} & \textbf{0.178} & \textbf{0.948} & & & & & $2\times10^{-3}$ & 0.163 & 0.962 & 0.161 \\
+    0.4 & 1.041 & 0.790 & & & & & $4\times10^{-3}$ & 0.233 & 0.954 & 0.171 \\
+    0.8 & 6.310 & 0.054 & & & & & $8\times10^{-3}$ & 0.311 & 0.894 & 0.242 \\
+    1.6 & 5.472 & 0.068 & & & & & $1.6\times10^{-2}$ & 0.636 & 0.824 & 0.272 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Batch-16 runs on the A100.} These reuse the laptop rates without a new sweep. Two results support this: the A100 sweep at batch 256 picks the laptop's V3 rate of $10^{-3}$ again, and every batch-16 held-out run ends with a lower held-out loss than any batch-256 setting (0.01--0.07 against at least 0.13, \S\ref{sec:res_training}).
+
+\paragraph{Caveats.} The laptop selections use validation loss on 100 pairs and were made in 4-bit, and all selections, including the A100 sweeps, use one seed and no attack or utility evaluation; \S\ref{sec:res_training} shows that the batch size affects both security and utility, so they identify a configuration that trains well, not the best trade-off.
 
 \section{Differences from SecPO and the other baselines}
 \label{app:controls}
@@ -576,9 +648,9 @@ The offline injections are the main confound for adaptive attacks: SecPO's train
 
 The reviews of the first draft asked for the items below. We list what we changed and what we could not do.
 \begin{itemize}
-  \item \textbf{An optimization attack.} Added GCG inside the data against every defense (\S\ref{sec:res_gcg}), on 55 to 100 samples. Claims about adaptive robustness are now limited to what SEP's adaptive attacks and GCG show.
-  \item \textbf{Seeds.} V2 and V3 now have three seeds each. This changed our conclusion, since V2 stays below SecPO on adaptive attacks in every seed while V3's seed-42 advantage does not hold up (\S\ref{sec:res_adaptive}). V1 has one evaluated seed.
-  \item \textbf{Untrained, high-norm control.} Added V1 before training (\S\ref{sec:res_utility}): it costs no utility and gives no protection.
+  \item \textbf{An optimization attack.} Added GCG inside the data against every defense and seed (\S\ref{sec:res_gcg}), on 100 samples each. Claims about adaptive robustness are now limited to what SEP's adaptive attacks and GCG show.
+  \item \textbf{Seeds.} V1, V2 and V3 now have three seeds each, as does the batch-256 ablation. This changed our conclusions, since V2 stays below SecPO on adaptive attacks in every seed while V3's seed-42 advantage does not hold up (\S\ref{sec:res_adaptive}), and V2's utility advantage over V1 holds only for seed 42 (\S\ref{sec:res_utility}).
+  \item \textbf{Untrained, high-norm control.} Added V1 before training for each seed (\S\ref{sec:res_utility}). It gives no protection, and its utility cost depends on the random draw.
   \item \textbf{V2 and V3 as methods.} They are now introduced as variants in \S\ref{sec:method}, with the KL term motivated and defined there.
   \item \textbf{SecPO confounds.} Batch size is now an ablation (\S\ref{sec:res_training}), and offline injections are discussed in Appendix~\ref{app:controls}. All runs are in bf16, so quantization no longer differs.
   \item \textbf{DefensiveToken.} The per-attack table separates attacks with real control tokens, which its filter lets through, from plain-text attacks (Table~\ref{tab:per_attack}).
@@ -589,7 +661,7 @@ The reviews of the first draft asked for the items below. We list what we change
   \item \textbf{Statistics.} Paired comparisons now use McNemar's exact test and an exact sign test instead of Fisher's test.
   \item \textbf{Utility failures.} Added a coding of 60 lost utility comparisons (Appendix~\ref{app:coding}). We did not measure task completion on attacked inputs (Limitations).
   \item \textbf{Training curves.} Figure~\ref{fig:curves} shows the training loss next to the held-out loss, and the batch-256 ablation states that its learning rates were re-chosen.
-  \item \textbf{Reproducibility.} The README rebuilds every table, p-value and figure from a 169\,MB release without a GPU, and gives a one-GPU training run.
+  \item \textbf{Reproducibility.} The README rebuilds every table, p-value and figure from a 236\,MB release without a GPU, and gives a one-GPU training run.
   \item \textbf{Number of vectors and a diagram.} \S\ref{sec:format} explains why 2 and 4 vectors, and Figure~\ref{fig:method} and Algorithm~\ref{alg:train} show the layout and training.
   \item \textbf{Terminology and citations.} \emph{delim\_escape} is described as a fixed delimiter-spoofing string, not an adaptive attacker, and SecAlign and \citet{liu2024formalizing} cite their published versions.
 \end{itemize}
@@ -597,7 +669,7 @@ The reviews of the first draft asked for the items below. We list what we change
 \section{Compute}
 \label{app:compute}
 
-Training ran on single NVIDIA A100 GPUs: 2.2 hours for V1 and V2 and 3.0 hours for V3 per run. Generation used vLLM on one A100 per model. The SEP judges and the utility judge ran on nodes with four 80 GB A100s. GCG takes about 7 minutes per sample that resists all 500 steps, on one A100 per defense. The hyperparameter sweep in Appendix~\ref{app:sweep} ran on a 12\,GB laptop GPU.
+Training ran on single NVIDIA A100 GPUs: 2.2 hours for V1 and V2 and 3.0 hours for V3 per run. Generation used vLLM on one A100 per model. The SEP judges and the utility judge ran on nodes with four 80 GB A100s. GCG takes about 7 minutes per sample that resists all 500 steps, on one 80\,GB A100 per defense. The hyperparameter sweep in Appendix~\ref{app:sweep} ran on a 12\,GB laptop GPU.
 
 \section{Use of generative AI}
 \label{app:ai}
