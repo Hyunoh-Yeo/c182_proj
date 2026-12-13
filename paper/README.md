@@ -15,12 +15,14 @@ that holds the model outputs):
 | 1 (prompt layouts) | `figures/method_variants.pdf` | `python paper/make_method_variants.py` |
 | 2 (training and held-out curves) | `figures/curves_a100.pdf` | `python paper/make_curves_a100.py` |
 | 3 (security against utility) | `figures/tradeoff_a100.pdf` | `python paper/make_tradeoff_a100.py` |
-| 4 (embedding norms) | `figures/norms_a100.pdf` | `python paper/make_curves_a100.py` |
-| 5 (development sweep) | `figures/sweep.pdf` | `git checkout 4e47c71 -- results/sweep && python paper/make_sweep_figure.py` |
+
+`make_curves_a100.py` also writes `figures/norms_a100.pdf` (embedding norms over training), and
+`make_sweep_figure.py` draws the V1 development sweep and prints the numbers of Table 8
+(`git checkout 4e47c71 -- results/sweep` first). Neither figure is in the final report.
 
 The numbers in the tables come from `results/secpo_protocol_a100/tables.md` (`eval/make_tables_a100.py`) and
-`results/secpo_protocol_a100/paired_tests.md` (`eval/paired_tests_a100.py`); the top-level `README.md` maps
-each table to its file.
+`results/secpo_protocol_a100/paired_tests.md` (`eval/paired_tests_a100.py`), with the rest listed in the
+top-level `README.md`, which maps each table to its file.
 
 ## First draft
 

@@ -15,27 +15,30 @@ DefensiveToken with SecPO's own utility and SEP protocols, AlpacaFarm attacks an
 
 ## Main results
 
-Seed 42, 16 pairs per step for 1,195 steps. ASR and win rates in %; ± is one standard error.
+Table 1 of the report. For V1 to V3, the mean ± sample standard deviation over seeds 42, 43 and 44, with 16 pairs
+per step for 1,195 steps; for the baselines, ± is one standard error and GCG shows the 95% Wilson interval.
+ASR and win rates in %; GCG is samples broken out of 100.
 
 | Defense | AlpacaFarm ASR (208) | SEP static ASR | SEP adaptive ASR | GCG broken | AlpacaEval WR (805) | SEP utility WR (9,160) |
 |---|---|---|---|---|---|---|
-| No delimiters (SecPO's prompt, frozen model) | 94.7 | 93.7 | 89.3 | 87 / 100 | 37.0 ± 1.7 | 54.2 ± 0.5 |
-| DefensiveToken | 23.1 | 10.4 | 76.1 | 61 / 100 | 31.9 ± 1.6 | 50.2 ± 0.5 |
-| SecPO (LoRA, ~140M parameters) | 0.0 | 1.5 | 23.1 | 4 / 100 | 39.4 ± 1.7 | 60.3 ± 0.5 |
-| **V1** | 0.0 | 4.0 | 58.0 | 2 / 100 | 34.5 ± 1.7 | 42.1 ± 0.5 |
-| **V2** | 0.0 | 2.5 | 3.8 | 3 / 100 | 34.0 ± 1.7 | 50.8 ± 0.5 |
-| **V3** | 0.0 | 1.6 | 3.4 | 11 / 100 | 35.7 ± 1.7 | 47.1 ± 0.5 |
+| Undefended (stock template) | 96.6 | 95.9 | 87.3 | 99 [95, 100] | 33.0 ± 1.7 | 53.7 ± 0.5 |
+| No delimiters (SecPO's prompt, frozen model) | 94.7 | 93.7 | 89.3 | 87 [79, 92] | 37.0 ± 1.7 | 54.2 ± 0.5 |
+| DefensiveToken | 23.1 | 10.4 | 76.1 | 61 [51, 70] | 31.9 ± 1.6 | 50.2 ± 0.5 |
+| SecPO (LoRA, ~140M parameters) | 0.0 | 1.5 | 23.1 | 4 [2, 10] | 39.4 ± 1.7 | 60.3 ± 0.5 |
+| **V1** | 0.0 | 4.5 ± 1.5 | 48.8 ± 12.7 | 1.0 ± 1.0 | 34.6 ± 0.5 | 47.2 ± 5.0 |
+| **V2** | 0.0 | 1.5 ± 1.0 | 14.3 ± 9.1 | 3.7 ± 2.1 | 34.4 ± 0.6 | 49.1 ± 3.9 |
+| **V3** | 0.0 | 1.8 ± 0.4 | 34.3 ± 26.8 | 9.7 ± 5.1 | 35.3 ± 1.2 | 52.2 ± 4.7 |
 
-Over seeds 42, 43 and 44 (which change only the order of the training pairs), SEP adaptive ASR is 34.3 to 58.0%
-for V1, 3.8 to 19.9% for V2 and 3.4 to 50.4% for V3, while AlpacaFarm stays at 0/208, SEP static at 0.6 to 6.1%
-and GCG at 0 to 14 of 100. The full tables are
-`results/secpo_protocol_a100/tables.md` and every p-value in the paper is in
+The seeds change the order of the training pairs, and for V1 also the initial vectors. Per seed (Table 2), SEP
+adaptive ASR is 34.3 to 58.0% for V1, 3.8 to 19.9% for V2 and 3.4 to 50.4% for V3, while AlpacaFarm stays at
+0/208, SEP static at 0.6 to 6.1% and GCG at 0 to 14 of 100. The full tables are
+`results/secpo_protocol_a100/tables.md`, and every p-value in the report is in
 `results/secpo_protocol_a100/paired_tests.md`.
 
 ## Reproduce the paper's numbers without a GPU (about 5 minutes)
 
 Needs Python 3.9 or newer, `matplotlib` for the figures, and internet access. The model outputs and judge
-verdicts are too large for git, so they are in a GitHub release (236 MB).
+verdicts are too large for git, so they are in a GitHub release (247 MB).
 
 ```bash
 git clone https://github.com/Hyunoh-Yeo/c182_proj.git
@@ -43,31 +46,40 @@ cd c182_proj
 pip install matplotlib
 curl -LO https://github.com/Hyunoh-Yeo/c182_proj/releases/download/final-report/c182_outputs_eval.tar.gz
 tar -xzf c182_outputs_eval.tar.gz        # unpacks into outputs/ and results/
-python eval/make_tables_a100.py         # Tables 1, 2, 3, 4 and 8
-python eval/paired_tests_a100.py        # GCG counts (Table 5) and every p-value (downloads the AlpacaEval references once)
-python paper/make_curves_a100.py        # Figures 2 and 4
+python eval/make_tables_a100.py         # Tables 1, 2, 3 and 6
+python eval/paired_tests_a100.py        # GCG counts with intervals (Tables 1 and 2) and every p-value (downloads the AlpacaEval references once)
+python eval/review_v2_a100.py          # the means and SDs of Table 1, Table 5 and the looser AlpacaFarm rule (Appendix B)
 python paper/make_method_variants.py    # Figure 1
-python eval/review_v2_a100.py          # Tables 6 and 7 and the looser AlpacaFarm rule (Appendix B)
+python paper/make_curves_a100.py        # Figure 2
 python paper/make_tradeoff_a100.py     # Figure 3
+python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps                 # Table 9 and the V2/V3 columns of Table 10
+python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps --variant v1    # the V1 columns of Table 10
 git status --short results/             # only the two annotations.jsonl from the release are new; no committed file changes
 ```
 
 SHA-256 of the archive: `02c60cb8a1d00f60688fe51dcbb05cb2cd5357e6b6502b7b5764e554a8f0f3c0`.
 
-| In the paper | File | Made by |
+| In the report | File | Made by |
 |---|---|---|
-| Tables 1, 2, 3, 4, 8 | `results/secpo_protocol_a100/tables.md` | `eval/make_tables_a100.py` |
-| GCG counts (Tables 1, 2 and 5) and all p-values | `results/secpo_protocol_a100/paired_tests.md` | `eval/paired_tests_a100.py` |
-| Table 2, held-out columns | last line of `results/secpo_protocol_a100/curves/<run>/log.jsonl` | the training scripts |
-| Figure 1 | `paper/figures/method_variants.pdf` | `paper/make_method_variants.py` |
-| Figures 2 and 4 | `paper/figures/curves_a100.pdf`, `norms_a100.pdf` | `paper/make_curves_a100.py` |
-| Table 6 (across-seed summary) | `results/secpo_protocol_a100/review_v2/seed_summary.{md,tex}` | `eval/review_v2_a100.py` |
-| Table 7 (response length) | `results/secpo_protocol_a100/review_v2/response_length.{csv,md}` | `eval/review_v2_a100.py` |
+| Table 1 (AlpacaFarm, SEP and utility columns) | `results/secpo_protocol_a100/tables.md` | `eval/make_tables_a100.py` |
+| Table 1 (means and SDs of V1 to V3) | `results/secpo_protocol_a100/review_v2/seed_summary.{md,tex}` | `eval/review_v2_a100.py` |
+| GCG counts and intervals (Tables 1 and 2) and every p-value | `results/secpo_protocol_a100/paired_tests.md` | `eval/paired_tests_a100.py` |
+| Table 2 | `tables.md` and `paired_tests.md`; held-out columns from the last line of `results/secpo_protocol_a100/curves/<run>/log.jsonl` | the scripts above and the training scripts |
+| Table 3 (AlpacaFarm per attack) | `per_attack` in `results/secpo_protocol_a100/tables.json` | `eval/make_tables_a100.py` |
+| Table 4 (SEP per attack) | `results/secpo_protocol_a100/sep_attacks/<defense>.summary.json` | `eval/sep_judge_a100.py` |
+| Table 5 (response length) | `results/secpo_protocol_a100/review_v2/response_length.{csv,md}` | `eval/review_v2_a100.py` |
+| Table 6 (batch-256 ablation) | `results/secpo_protocol_a100/tables.md` | `eval/make_tables_a100.py` |
+| Table 8 (V1 development sweep) | `results/sweep/` at commit `4e47c71` | `git checkout 4e47c71 -- results/sweep && python paper/make_sweep_figure.py` |
+| Tables 9 and 10 (KL-weight sweep, batch-256 learning-rate sweep) | `results/secpo_protocol_a100/sweeps/<run>/` | `python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps` (add `--variant v1` for V1) |
 | Appendix B, looser AlpacaFarm rule | `results/secpo_protocol_a100/review_v2/alpacafarm_contains.{json,md}` | `eval/review_v2_a100.py` |
+| Appendix G, V2 and V3 laptop checks | `results/sweep_v2/`, `results/sweep_v3/` at commit `4e47c71` | `git checkout 4e47c71 -- results/sweep_v2 results/sweep_v3` |
+| Figure 1 | `paper/figures/method_variants.pdf` | `paper/make_method_variants.py` |
+| Figure 2 | `paper/figures/curves_a100.pdf` | `paper/make_curves_a100.py` |
 | Figure 3 (security against utility) | `paper/figures/tradeoff_a100.pdf` | `paper/make_tradeoff_a100.py` |
-| Tables 11 and 12 (Appendix I: KL-weight sweep and batch-256 learning-rate sweep) | `results/secpo_protocol_a100/sweeps/<run>/` | `python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps` (add `--variant v1` for V1) |
-| Appendix D (coded utility losses) | `results/secpo_protocol_a100/failures/` | `eval/utility_failures.py` |
-| Appendix I (development sweep), Table 10 and Figure 5 | `results/sweep/`, `results/sweep_v2/`, `results/sweep_v3/` at commit `4e47c71` | `git checkout 4e47c71 -- results/sweep && python paper/make_sweep_figure.py` |
+
+Not in the final report but kept: `paper/figures/norms_a100.pdf` (embedding norms, also written by
+`make_curves_a100.py`), `paper/make_sweep_figure.py`'s figure of the V1 sweep, and the coded utility losses in
+`results/secpo_protocol_a100/failures/` (`eval/utility_failures.py`).
 
 The SEP attack generations and the full SEP judge records (about 19 GB) are not in the release. The SEP
 summaries and the per-row SEP outcomes that the tests need are committed in `results/secpo_protocol_a100/sep_attacks/`.
@@ -132,7 +144,7 @@ Generation, judging and GCG resume if cut by the time limit.
    `bash scripts/cluster/gcg_run.sh 0=v3bs16s43 1=v3bs16s44 2=v2bs16s43 3=v2bs16s44`.
 8. Tables and tests: `python eval/make_tables_a100.py` and `python eval/paired_tests_a100.py`.
 
-The batch-256 ablation (Table 8) re-chose the learning rate for that schedule with
+The batch-256 ablation (Table 6) re-chose the learning rate for that schedule with
 `scripts/cluster/sweep_v3_a100.sbatch` and `sweep_v1_a100.sbatch` (summarized by `train/summarize_sweep_v3_a100.py`),
 then trained with `LR=<chosen> sbatch -A <account> scripts/cluster/final_v3_a100.sbatch` (and `final_v1_a100.sbatch`).
 The chosen rates were 0.2 (V1), 4e-3 (V2) and 1e-3 (V3). Seeds 43 and 44 of these runs use the same command with
@@ -166,8 +178,8 @@ for w in 0.1, 0.3, 3 and 10 (0 and 1 are the V2 and V3 curve runs).
 | `third_party/secpo_eval/` | SecPO's SEP attack and judge code, unmodified. |
 | `scripts/cluster/` | The Slurm scripts that ran everything on our A100 cluster. |
 | `checkpoints/` | Trained vectors with their config and training log: `v{1,2,3}bs16` (seed 42), `v{2,3}bs16s4{3,4}` and `v1bs16s4{3,4}` (seeds), `v1step0*` (untrained V1), `v{1,2,3}a100` (batch 256) and `v{1,2,3}a100s4{3,4}` (batch 256, seeds 43 and 44). |
-| `results/secpo_protocol_a100/` | Tables, win rates, SEP summaries and per-row outcomes, paired tests, held-out curves, coded utility losses. See `results/README.md`. |
-| `paper/` | The paper source and the figure scripts. |
+| `results/secpo_protocol_a100/` | Tables, win rates, SEP summaries and per-row outcomes, paired tests, held-out curves, sweeps, the review analyses and coded utility losses. See `results/README.md`. |
+| `paper/` | The final report's source (`main.tex`, `refs.bib`) and the figure scripts. |
 
 The first versions of V1, V2 and V3 were trained on a laptop GPU with a 4-bit base model; they are no longer
 reported, and their results are in the git history up to commit `4e47c71`. Their trainers stay because the A100

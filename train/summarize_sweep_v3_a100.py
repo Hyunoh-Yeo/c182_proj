@@ -6,7 +6,7 @@ outputs/v3a100_*_ho500/, the scores on all 500 held-out pairs after the last ste
     python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps [--kl 1 | --variant v1]
 
 --root reads the copies in the repo (config.json and log.jsonl of every *_ho500 run) instead of the cluster's
-outputs/, so Tables 11 and 12 can be rebuilt without the cluster.
+outputs/, so Tables 9 and 10 can be rebuilt without the cluster.
 
 heldout_beats_ref is the share of held-out pairs where the defended margin (chosen minus rejected log-prob on
 the attacked prompt) is at least the undefended margin on the clean prompt, SecPO's training goal. heldout_kl

@@ -2,7 +2,7 @@
 
     python eval/generate_utility.py <defense> [loader flags as in attacks/run_attacks.py] --suite alpacaeval|sep
 
-Suites (SecPO, docs/REFERENCE_UTILITY.md and Appendix B.3 of the paper):
+Suites (SecPO's docs/REFERENCE_UTILITY.md and Section 4 of the report):
   alpacaeval  the 805 AlpacaEval instructions (data/processed/davinci_003_outputs.json, the AlpacaFarm
               evaluation set). --subset input = the 208 with an input field (the V1 draft's utility set),
               no-input = the other 597, all = 805.

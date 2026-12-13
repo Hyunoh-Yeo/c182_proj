@@ -1,4 +1,4 @@
-"""Figure and numbers for the hyperparameter sweep (Appendix B), from the logs in results/sweep/.
+"""Numbers for the V1 development sweep (Table 8, Appendix G) and a figure of it, from the logs in results/sweep/.
 
     python paper/make_sweep_figure.py
 
