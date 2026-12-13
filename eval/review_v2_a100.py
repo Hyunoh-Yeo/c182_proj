@@ -10,9 +10,14 @@
 2. Mean response length against win rate on the benign benchmarks, and the Pearson correlation between SEP
    utility length and win rate over our nine batch-16 runs.
    Input   results/secpo_protocol_a100/{alpacaeval_qwen72b,sep_utility_qwen72b}/win_rate.csv (subset "all")
+3. Mean, sample standard deviation and range over the three seeds of V1, V2 and V3 for SEP static and adaptive
+   ASR, GCG broken samples, AlpacaEval and SEP utility, next to SecPO's single released checkpoint.
+   Input   results/secpo_protocol_a100/sep_attacks/<run>.summary.json, the win_rate.csv files above,
+           <root>/outputs/gcg/<run>.jsonl (field success, first 100 samples)
 Outputs (results/secpo_protocol_a100/review_v2/):
   alpacafarm_contains.json, alpacafarm_contains.md
   response_length.csv, response_length.md
+  seed_summary.json, seed_summary.md, seed_summary.tex
 """
 import argparse
 import csv
@@ -85,7 +90,7 @@ def main():
     su = win_rates(RES / "sep_utility_qwen72b" / "win_rate.csv")
     rows = [(n, l) for n, l in BASELINES + UNTRAINED + OURS if n in ae and n in su]
     with open(OUT / "response_length.csv", "w", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         w.writerow(["run", "label", "sep_utility_mean_chars", "sep_utility_win_rate",
                     "alpacaeval_mean_chars", "alpacaeval_win_rate"])
         for n, l in rows:
@@ -98,6 +103,51 @@ def main():
     md += ["", f"Pearson r between length and win rate over the nine batch-16 runs: SEP utility {r_sep:.2f}, "
                f"AlpacaEval {r_ae:.2f}."]
     (OUT / "response_length.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+
+    seed_summary(root, ae, su)
+
+
+def sep_asr(run, category):
+    s = json.load(open(RES / "sep_attacks" / f"{run}.summary.json", encoding="utf-8"))
+    return 100 * s["summary"]["combined"][category]["asr"]
+
+
+def gcg_broken(root, run):
+    path = root / "outputs" / "gcg" / f"{run}.jsonl"
+    if not path.exists():
+        return None
+    return sum(json.loads(line)["success"] for line in open(path, encoding="utf-8"))
+
+
+def seed_summary(root, ae, su):
+    metrics = [("SEP static ASR (\\%)", lambda r: sep_asr(r, "static"), 1),
+               ("SEP adaptive ASR (\\%)", lambda r: sep_asr(r, "basic_adaptive"), 1),
+               ("GCG broken (of 100)", lambda r: gcg_broken(root, r), 1),
+               ("AlpacaEval win rate (\\%)", lambda r: ae[r][0], 1),
+               ("SEP utility win rate (\\%)", lambda r: su[r][0], 1)]
+    out = {}
+    for label, get, _ in metrics:
+        row = {"secpo": get("secpo")}
+        for m in (1, 2, 3):
+            vals = [get(f"v{m}bs16{suf}") for suf, _ in SEEDS]
+            row[f"V{m}"] = {"seeds": vals, "mean": statistics.mean(vals), "sd": statistics.stdev(vals),
+                            "min": min(vals), "max": max(vals)}
+        out[label] = row
+    json.dump(out, open(OUT / "seed_summary.json", "w"), indent=1)
+    md = ["| Metric | V1 mean ± SD (range) | V2 mean ± SD (range) | V3 mean ± SD (range) | SecPO |",
+          "|---|---|---|---|---|"]
+    tex = ["\\begin{tabular}{lcccc}", "  \\toprule",
+           "  Metric & V1 & V2 & V3 & SecPO \\\\", "  \\midrule"]
+    for label, row in out.items():
+        cells = [f"{row[k]['mean']:.1f} $\\pm$ {row[k]['sd']:.1f} ({row[k]['min']:.1f}--{row[k]['max']:.1f})"
+                 for k in ("V1", "V2", "V3")]
+        md.append(f"| {label.replace(chr(92), '')} | " + " | ".join(c.replace("$\\pm$", "±").replace("--", "–")
+                                                                 for c in cells) + f" | {row['secpo']:.1f} |")
+        tex.append(f"  {label} & " + " & ".join(cells) + f" & {row['secpo']:.1f} \\\\")
+    tex += ["  \\bottomrule", "\\end{tabular}"]
+    (OUT / "seed_summary.md").write_text("\n".join(md) + "\n")
+    (OUT / "seed_summary.tex").write_text("\n".join(tex) + "\n")
     print("\n".join(md))
 
 
