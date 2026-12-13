@@ -1,0 +1,17 @@
+run,label,sep_utility_mean_chars,sep_utility_win_rate,alpacaeval_mean_chars,alpacaeval_win_rate
+undefended,Undefended,1710,53.68,2262,33.04
+nodelims,No delimiters,1499,54.2,2178,37.02
+defensivetoken,DefensiveToken,1501,50.2,2117,31.93
+secpo,SecPO,1811,60.3,2250,39.44
+v1step0,V1 untrained (seed 42),1496,54.92,2114,35.78
+v1step0s43,V1 untrained (seed 43),1496,48.47,2048,33.66
+v1step0s44,V1 untrained (seed 44),1457,46.27,2029,34.29
+v1bs16,V1 (seed 42),1687,42.05,2157,34.47
+v1bs16s43,V1 (seed 43),1688,47.47,2105,35.16
+v1bs16s44,V1 (seed 44),1788,52.05,2135,34.29
+v2bs16,V2 (seed 42),1773,50.8,2092,34.04
+v2bs16s43,V2 (seed 43),1727,44.55,2137,35.16
+v2bs16s44,V2 (seed 44),1786,51.8,2161,34.04
+v3bs16,V3 (seed 42),1585,47.07,2104,35.65
+v3bs16s43,V3 (seed 43),1565,56.25,2194,36.27
+v3bs16s44,V3 (seed 44),1627,53.4,2124,33.91
