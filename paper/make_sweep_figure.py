@@ -4,8 +4,7 @@
 
 Inputs: results/sweep/<run>/log.jsonl and config.json, written by train/sweep.py (2,000 training rows,
 100 validation pairs, N(0, 1) init). Output: paper/figures/sweep.pdf, and the numbers quoted in the
-appendix table printed to stdout. Same style as paper/make_figures.py; kept separate so the two
-scripts can be edited independently.
+appendix table printed to stdout. Same style as the first draft's paper/make_figures.py (at commit 4e47c71).
 """
 from __future__ import annotations
 

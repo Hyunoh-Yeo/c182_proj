@@ -1,4 +1,4 @@
-"""Prompt layouts of V1, V2 and V3 (Figure 1), in the style of the milestone's method figure (make_figures.py).
+"""Prompt layouts of V1, V2 and V3 (Figure 1), in the style of the milestone's method figure (paper/make_figures.py at commit 4e47c71).
 
     python paper/make_method_variants.py
 Output: paper/figures/method_variants.pdf
@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import FancyBboxPatch  # noqa: E402
 
 FIG = Path(__file__).resolve().parents[1] / "paper" / "figures"
-BLUE, ORANGE, INK, MUTED = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e"  # as make_figures.py
+BLUE, ORANGE, INK, MUTED = "#2a78d6", "#eb6834", "#0b0b0b", "#52514e"  # as the first draft's make_figures.py
 plt.rcParams.update({"font.family": "serif", "font.size": 9, "pdf.fonttype": 42})
 
 STYLE = {

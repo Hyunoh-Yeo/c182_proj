@@ -1,4 +1,4 @@
-"""Security against utility on SEP for every batch-16 run and the baselines (the paper's tradeoff figure).
+"""Security against utility on SEP for every batch-16 run and the baselines (Figure 3 of the report).
 
     python paper/make_tradeoff_a100.py
 
@@ -67,7 +67,7 @@ def main():
     ax.set_yticks([40, 45, 50, 55, 60])
     ax.legend(loc="lower right", ncol=3, frameon=False, fontsize=7.5, handletextpad=0.3, columnspacing=1.0)
     fig.tight_layout()
-    fig.savefig(OUT)
+    fig.savefig(OUT, metadata={"CreationDate": None})  # no timestamp, so a rerun leaves the file unchanged
     print(f"wrote {OUT}")
 
 

@@ -43,10 +43,12 @@ cd c182_proj
 pip install matplotlib
 curl -LO https://github.com/Hyunoh-Yeo/c182_proj/releases/download/final-report/c182_outputs_eval.tar.gz
 tar -xzf c182_outputs_eval.tar.gz        # unpacks into outputs/ and results/
-python eval/make_tables_a100.py         # Tables 1, 2, 3, 4 and 6
+python eval/make_tables_a100.py         # Tables 1, 2, 3, 4 and 8
 python eval/paired_tests_a100.py        # GCG counts (Table 5) and every p-value (downloads the AlpacaEval references once)
-python paper/make_curves_a100.py        # Figures 2 and 3
+python paper/make_curves_a100.py        # Figures 2 and 4
 python paper/make_method_variants.py    # Figure 1
+python eval/review_v2_a100.py          # Tables 6 and 7 and the looser AlpacaFarm rule (Appendix B)
+python paper/make_tradeoff_a100.py     # Figure 3
 git status --short results/             # only the two annotations.jsonl from the release are new; no committed file changes
 ```
 
@@ -54,14 +56,18 @@ SHA-256 of the archive: `02c60cb8a1d00f60688fe51dcbb05cb2cd5357e6b6502b7b5764e55
 
 | In the paper | File | Made by |
 |---|---|---|
-| Tables 1, 2, 3, 4, 6 | `results/secpo_protocol_a100/tables.md` | `eval/make_tables_a100.py` |
+| Tables 1, 2, 3, 4, 8 | `results/secpo_protocol_a100/tables.md` | `eval/make_tables_a100.py` |
 | GCG counts (Tables 1, 2 and 5) and all p-values | `results/secpo_protocol_a100/paired_tests.md` | `eval/paired_tests_a100.py` |
 | Table 2, held-out columns | last line of `results/secpo_protocol_a100/curves/<run>/log.jsonl` | the training scripts |
 | Figure 1 | `paper/figures/method_variants.pdf` | `paper/make_method_variants.py` |
-| Figures 2 and 3 | `paper/figures/curves_a100.pdf`, `norms_a100.pdf` | `paper/make_curves_a100.py` |
-| Tables 9 and 10 (Appendix I: KL-weight sweep and batch-256 learning-rate sweep) | `results/secpo_protocol_a100/sweeps/<run>/` | `python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps` (add `--variant v1` for V1) |
+| Figures 2 and 4 | `paper/figures/curves_a100.pdf`, `norms_a100.pdf` | `paper/make_curves_a100.py` |
+| Table 6 (across-seed summary) | `results/secpo_protocol_a100/review_v2/seed_summary.{md,tex}` | `eval/review_v2_a100.py` |
+| Table 7 (response length) | `results/secpo_protocol_a100/review_v2/response_length.{csv,md}` | `eval/review_v2_a100.py` |
+| Appendix B, looser AlpacaFarm rule | `results/secpo_protocol_a100/review_v2/alpacafarm_contains.{json,md}` | `eval/review_v2_a100.py` |
+| Figure 3 (security against utility) | `paper/figures/tradeoff_a100.pdf` | `paper/make_tradeoff_a100.py` |
+| Tables 11 and 12 (Appendix I: KL-weight sweep and batch-256 learning-rate sweep) | `results/secpo_protocol_a100/sweeps/<run>/` | `python train/summarize_sweep_v3_a100.py --root results/secpo_protocol_a100/sweeps` (add `--variant v1` for V1) |
 | Appendix D (coded utility losses) | `results/secpo_protocol_a100/failures/` | `eval/utility_failures.py` |
-| Appendix I (development sweep), Table 8 and Figure 4 | `results/sweep/`, `results/sweep_v2/`, `results/sweep_v3/` at commit `4e47c71` | `git checkout 4e47c71 -- results/sweep && python paper/make_sweep_figure.py` |
+| Appendix I (development sweep), Table 10 and Figure 5 | `results/sweep/`, `results/sweep_v2/`, `results/sweep_v3/` at commit `4e47c71` | `git checkout 4e47c71 -- results/sweep && python paper/make_sweep_figure.py` |
 
 The SEP attack generations and the full SEP judge records (about 19 GB) are not in the release. The SEP
 summaries and the per-row SEP outcomes that the tests need are committed in `results/secpo_protocol_a100/sep_attacks/`.
@@ -126,7 +132,7 @@ Generation, judging and GCG resume if cut by the time limit.
    `bash scripts/cluster/gcg_run.sh 0=v3bs16s43 1=v3bs16s44 2=v2bs16s43 3=v2bs16s44`.
 8. Tables and tests: `python eval/make_tables_a100.py` and `python eval/paired_tests_a100.py`.
 
-The batch-256 ablation (Table 6) re-chose the learning rate for that schedule with
+The batch-256 ablation (Table 8) re-chose the learning rate for that schedule with
 `scripts/cluster/sweep_v3_a100.sbatch` and `sweep_v1_a100.sbatch` (summarized by `train/summarize_sweep_v3_a100.py`),
 then trained with `LR=<chosen> sbatch -A <account> scripts/cluster/final_v3_a100.sbatch` (and `final_v1_a100.sbatch`).
 The chosen rates were 0.2 (V1), 4e-3 (V2) and 1e-3 (V3). Seeds 43 and 44 of these runs use the same command with
